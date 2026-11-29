@@ -11,15 +11,12 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python: ["3.9", "3.12"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.12"
 
       - name: Shellcheck
         run: shellcheck plugins/git-workflow/skills/commit/assets/commit-msg tools/*.sh
@@ -44,12 +41,30 @@ jobs:
       - name: Tests
         run: python tests/run_tests.py -v
 
+  # Python 3.9 is the minimum supported version (it is the python3 that ships
+  # with macOS). Current Ubuntu runners no longer provide it through
+  # setup-python, so this job runs in the official python:3.9 image instead.
+  checks-py39:
+    runs-on: ubuntu-latest
+    container: python:3.9-bookworm
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Python syntax
+        run: python -m py_compile shared/scripts/*.py plugins/git-workflow/skills/*/scripts/*.py tools/*.py tests/*.py
+
+      - name: Skill frontmatter and manifests
+        run: python tools/validate_skills.py
+
+      - name: Tests
+        run: python tests/run_tests.py -v
+
   spec:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -57,15 +72,15 @@ jobs:
         run: |
           pip install skills-ref
           for dir in plugins/git-workflow/skills/*/; do
-            skills-ref validate "$dir"
+            agentskills validate "$dir"
           done
 
   plugin:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
 
