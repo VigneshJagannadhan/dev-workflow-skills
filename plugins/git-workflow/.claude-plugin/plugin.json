@@ -1,0 +1,13 @@
+{
+  "name": "git-workflow",
+  "version": "0.1.0",
+  "description": "Review code and PRs, create Conventional Commits with a secret scan, and open PRs/MRs with hard safety stops.",
+  "author": {
+    "name": "Vignesh Jagannadhan",
+    "url": "https://github.com/VigneshJagannadhan"
+  },
+  "homepage": "https://github.com/VigneshJagannadhan/git-workflow-skills",
+  "repository": "https://github.com/VigneshJagannadhan/git-workflow-skills",
+  "license": "MIT",
+  "keywords": ["git", "code-review", "commit", "pull-request", "merge-request", "conventional-commits", "security"]
+}

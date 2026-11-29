@@ -1,0 +1,17 @@
+{
+  "name": "vk-git-skills",
+  "description": "Agent-neutral git workflow skills: code review, Conventional Commits, and pull/merge requests with safety checks.",
+  "owner": {
+    "name": "Vignesh Jagannadhan",
+    "url": "https://github.com/VigneshJagannadhan"
+  },
+  "plugins": [
+    {
+      "name": "git-workflow",
+      "source": "./plugins/git-workflow",
+      "description": "Review code and PRs, create Conventional Commits with a secret scan, and open PRs/MRs with hard safety stops.",
+      "category": "development",
+      "tags": ["git", "code-review", "commits", "pull-requests", "conventional-commits"]
+    }
+  ]
+}

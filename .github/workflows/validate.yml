@@ -1,0 +1,76 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Shellcheck
+        run: shellcheck plugins/git-workflow/skills/commit/assets/commit-msg tools/*.sh
+
+      - name: Python syntax
+        run: python -m py_compile shared/scripts/*.py plugins/git-workflow/skills/*/scripts/*.py tools/*.py tests/*.py
+
+      - name: Shared scripts in sync
+        run: sh tools/sync-shared.sh --check
+
+      - name: JSON manifests are valid
+        run: |
+          python -m json.tool .claude-plugin/marketplace.json > /dev/null
+          python -m json.tool plugins/git-workflow/.claude-plugin/plugin.json > /dev/null
+
+      - name: Skill frontmatter and manifests
+        run: python tools/validate_skills.py
+
+      - name: Forbidden strings, long dashes, secrets
+        run: python tools/check_forbidden_strings.py
+
+      - name: Tests
+        run: python tests/run_tests.py -v
+
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Agent Skills reference validator
+        run: |
+          pip install skills-ref
+          for dir in plugins/git-workflow/skills/*/; do
+            skills-ref validate "$dir"
+          done
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Plugin and marketplace validation
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate .
+          claude plugin validate plugins/git-workflow

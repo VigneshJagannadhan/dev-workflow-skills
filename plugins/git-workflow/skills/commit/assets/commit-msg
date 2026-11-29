@@ -1,0 +1,80 @@
+#!/bin/sh
+# commit-msg hook from the git-workflow "commit" skill.
+#
+# Rejects commit messages that contain AI/agent attribution: co-author or
+# sign-off trailers naming an AI tool, "Generated with/by" lines, AI tool names,
+# and chat/session links. This is a deterministic safeguard for agents whose
+# defaults add such lines.
+#
+# The patterns must stay identical to scripts/validate_message.py; the test
+# suite runs both against the same cases.
+#
+# Bypass for a single commit (a human decision, never an agent's):
+#   git commit --no-verify
+set -u
+
+case "${1:-}" in
+  -h|--help)
+    echo "usage: commit-msg <message-file>"
+    echo "git runs this hook with the path of the commit message file."
+    echo "exit 0: allowed, 1: AI/agent attribution found, 2: usage error"
+    exit 0
+    ;;
+esac
+
+msg_file=${1:-}
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+  echo "commit-msg: usage: commit-msg <message-file>" >&2
+  exit 2
+fi
+
+cchar=$(git config --get core.commentChar 2>/dev/null || true)
+case $cchar in
+  ''|auto) cchar='#' ;;
+esac
+
+# Same cleanup as git: drop comment lines and everything below the scissors line.
+cleaned=$(awk -v c="$cchar" '
+  index($0, c " ------------------------ >8 ------------------------") == 1 { exit }
+  index($0, c) == 1 { next }
+  { print }
+' "$msg_file")
+
+# --- attribution patterns (keep in sync with validate_message.py) ----------
+NB='[^A-Za-z0-9]'
+STRONG='claude|anthropic|chatgpt|openai|copilot|tabnine|codeium|codewhisperer|deepseek|qwen'
+WEAK='cursor|gemini|codex|aider|windsurf|devin|cody|grok|bard|llama|mistral'
+GENERIC='ai|a\.i\.|llm|ai agent|ai assistant|coding agent|coding assistant|language model|chatbot'
+
+P_NAME="(^|$NB)($STRONG)($NB|\$)"
+P_LINK="(^|$NB)(claude\\.ai|chatgpt\\.com|chat\\.openai\\.com|gemini\\.google\\.com|copilot\\.microsoft\\.com|cursor\\.com|cursor\\.sh|codeium\\.com|windsurf\\.com|aider\\.chat|perplexity\\.ai|poe\\.com|phind\\.com|v0\\.dev|bolt\\.new|lovable\\.dev|devin\\.ai)"
+P_GENERATED="^[^A-Za-z0-9]*generated +(with|by|using)($NB|\$)"
+P_TRAILER="^ *(assisted-by|generated-by|ai-assisted|ai-generated|ai-model|ai-tool|x-ai-[a-z-]*|made-with|created-with|written-with) *:"
+P_COAUTHOR="^ *(co-authored-by|signed-off-by|authored-by|written-by|reviewed-by|helped-by|suggested-by|tested-by|acked-by|reported-by) *:.*(^|$NB)($STRONG|$WEAK|ai|llm|agent|assistant)($NB|\$)"
+P_PHRASE="(generated|written|created|made|authored|co-authored|coauthored|assisted|produced|drafted|paired|pair-programmed) +(with|by|using|via|through|in|from) +(the +)?(help +of +)?(an? +)?($STRONG|$WEAK|$GENERIC)($NB|\$)"
+P_HELP="(with|thanks) +(the +)?(help|assistance|support) +(of|from) +(the +)?(an? +)?($STRONG|$WEAK|$GENERIC)($NB|\$)"
+# ----------------------------------------------------------------------------
+
+status=0
+check() {
+  rule=$1
+  pattern=$2
+  hits=$(printf '%s\n' "$cleaned" | grep -Ein -e "$pattern" || true)
+  if [ -n "$hits" ]; then
+    printf 'commit-msg: AI/agent attribution is not allowed (%s):\n%s\n' "$rule" "$hits" >&2
+    status=1
+  fi
+}
+
+check ai-tool-name "$P_NAME"
+check ai-tool-link "$P_LINK"
+check generated-line "$P_GENERATED"
+check ai-trailer "$P_TRAILER"
+check ai-co-author "$P_COAUTHOR"
+check ai-attribution-phrase "$P_PHRASE"
+check ai-help-phrase "$P_HELP"
+
+if [ "$status" -ne 0 ]; then
+  echo "commit-msg: remove the lines above and commit again." >&2
+fi
+exit "$status"

@@ -1,0 +1,119 @@
+# git-workflow-skills
+
+Three focused, agent-neutral skills for everyday git work, with safety checks that do not depend on the agent behaving well:
+
+| Skill | What it does | Say something like |
+|---|---|---|
+| `code-review` | Reviews code, diffs, or PRs/MRs; prioritized findings with suggested changes; security pass; optional gitleaks/semgrep | "review this PR", "review my changes" |
+| `commit` | Scans staged changes for secrets, writes a Conventional Commits message, commits after confirmation | "commit my changes" |
+| `open-pr` | Pre-flight checks, push after confirmation, opens a GitHub PR or GitLab MR with a clear description | "open a pull request" |
+
+## Compatibility
+
+The skills follow the open [Agent Skills](https://agentskills.io/specification) format, so they work with any agent that supports it and has shell access; this repository is also a plugin marketplace for Claude Code.
+
+## Install
+
+### From the plugin marketplace
+
+In an agent session:
+
+```
+/plugin marketplace add VigneshJagannadhan/git-workflow-skills
+/plugin install git-workflow@vk-git-skills
+```
+
+Or from a terminal:
+
+```
+claude plugin marketplace add VigneshJagannadhan/git-workflow-skills
+claude plugin install git-workflow@vk-git-skills
+```
+
+### Any other agent
+
+Copy the skill folders into the skills directory your agent reads (see its documentation):
+
+```
+cp -R plugins/git-workflow/skills/* <your-agent-skills-dir>/
+```
+
+Each skill folder is self-contained (its scripts are copied in), so you can install just one.
+
+## Requirements
+
+- `git` and Python 3.9+ (standard library only; nothing is installed)
+- Optional: `gh` (GitHub), `glab` (GitLab), `gitleaks`, `semgrep`
+
+Missing optional tools are reported and skipped. Without git, `code-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
+
+## Configuration
+
+Preferences live outside this repository:
+
+- User: `~/.config/git-workflow-skills/config.json` (or `$XDG_CONFIG_HOME/git-workflow-skills/config.json`)
+- Project: `.git-workflow.json` in the repository root. Project values override user values. Add it to your project's `.gitignore`; the skills never stage or commit it.
+
+Skills cannot remember anything between runs, so they read these files at the start of each run and write them only when you agree to save a preference.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `confirmBeforePush` | bool | `true` | Ask before pushing. You are asked once whether to turn this off, for this project or all projects. |
+| `ticketPattern` | regex or `null` | `null` | Python `re` pattern for ticket IDs (group 1 is used if present). `null` = auto-detect, `""` = project does not use tickets. |
+| `ticketRequired` | bool | `false` | Refuse to commit without a ticket reference. |
+| `baseBranch` | string or `null` | `null` | PR/MR target. `null` = the remote's default branch. |
+| `protectedBranches` | list of globs | `["main", "master", "develop", "release/*"]` | Branches that are never pushed to. The base branch is always protected too. |
+| `confirmedRemotes` | list of URLs | `[]` | Remotes you approved for pushing without confirmation. Written by `open-pr`. |
+| `offerHook` | bool | `true` | Whether `commit` may offer to install the commit-msg hook. |
+
+Example `.git-workflow.json`:
+
+```json
+{
+  "ticketPattern": "[A-Z][A-Z0-9]+-[0-9]+",
+  "ticketRequired": true,
+  "baseBranch": "develop"
+}
+```
+
+If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are ignored, so a cloned repository cannot switch off your confirmations.
+
+## Safety model
+
+**Hard stops in `open-pr`** (no setting or instruction can disable them):
+
+- never force-push (`--force`, `--force-with-lease`, `+refspec`, `--mirror`, `--delete`)
+- never push to a protected branch or directly to the base branch
+- never push if the secret scan finds blocking issues in any commit being pushed (each commit is scanned, so a secret added and later removed still blocks)
+- never push to a remote you have not confirmed
+
+**Untrusted input.** PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `code-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
+
+**Secret scan.** `commit` blocks `.env` files, private keys, credentials files, common token formats, and binaries over 5 MiB, unless you explicitly accept a specific finding. Excerpts are redacted.
+
+**No attribution.** Commits use your git identity as configured; the skills never set author or committer and add no trailers except a ticket reference. Some agents add AI attribution (co-author trailers, "Generated with" lines) by default. The `validate_message.py` script rejects these in commit messages and PR text, and the optional `commit-msg` hook (`plugins/git-workflow/skills/commit/assets/commit-msg`) enforces the same check in git itself, which is the deterministic safeguard. The hook is installed only into the current repository's `.git/hooks`, only after you agree. It never touches global git config or `core.hooksPath`.
+
+## Limitations
+
+- The attribution check blocks a few AI tool names anywhere in a message (for example "openai" or "copilot"), so a commit about integrating such a product is rejected. Names that are also common words (cursor, gemini, codex, and similar) are blocked only in attribution lines. Use `git commit --no-verify` yourself when a rejection is wrong.
+- Secret detection is pattern-based and will miss some secrets; install `gitleaks` for broader coverage.
+- semgrep runs only with local rules; registry rules (`--config auto`) need network access, so run them yourself if you want them.
+- PR/MR creation is automated for GitHub (`gh`) and GitLab (`glab`). Bitbucket and other hosts get a compare URL plus the generated title and body to paste.
+- Skill instructions guide the agent; only the scripts and the hook are deterministic. Review what the agent shows you before confirming.
+
+## Uninstall
+
+```
+claude plugin uninstall git-workflow
+claude plugin marketplace remove vk-git-skills
+```
+
+For other agents, delete the copied skill folders. Then remove any files the skills created, if you no longer want them: `~/.config/git-workflow-skills/`, `.git-workflow.json` in your projects, and `.git/hooks/commit-msg` where you installed the hook (a `commit-msg.bak.*` backup exists if it replaced an earlier hook).
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)
