@@ -52,7 +52,12 @@ Missing optional tools are reported and skipped. Without git, `code-review` stil
 Preferences live outside this repository:
 
 - User: `~/.config/git-workflow-skills/config.json` (or `$XDG_CONFIG_HOME/git-workflow-skills/config.json`)
-- Project: `.git-workflow.json` in the repository root. Project values override user values. Add it to your project's `.gitignore`; the skills never stage or commit it.
+- Project: `.git-workflow.json` in the repository root. Project values override user values. The skills never stage or commit it, but keep git from tracking it:
+  - Shared or team repository: add it to `.git/info/exclude`, which ignores it on your machine only and leaves the team's `.gitignore` untouched:
+    ```
+    echo ".git-workflow.json" >> .git/info/exclude
+    ```
+  - Your own repository: adding it to `.gitignore` is fine.
 
 Skills cannot remember anything between runs, so they read these files at the start of each run and write them only when you agree to save a preference.
 
