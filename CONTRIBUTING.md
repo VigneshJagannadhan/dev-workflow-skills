@@ -26,6 +26,9 @@ tools/validate_skills.py                         validates frontmatter, limits, 
 tools/check_forbidden_strings.py                 checks for attribution strings, long dashes, secrets
 tests/run_tests.py                               unittest suite (temp git repos, no network)
 .github/workflows/validate.yml                   CI
+.github/workflows/release.yml                    release automation
+release-please-config.json                       release configuration
+.release-please-manifest.json                    current released version
 ```
 
 ## Adding a skill
@@ -72,6 +75,20 @@ shellcheck plugins/git-workflow/skills/commit/assets/commit-msg tools/*.sh
 ```
 
 If you have an agent CLI that supports plugin marketplaces, run its plugin validate command on the repo root and on `plugins/git-workflow`.
+
+## Releases
+
+Releases are automated with [release-please](https://github.com/googleapis/release-please) and driven by commit types:
+
+- `fix:` bumps the patch version, `feat:` bumps the minor version.
+- Before 1.0.0, a breaking change (`feat!:` or a `BREAKING CHANGE:` footer) bumps the minor version.
+- `docs:`, `ci:`, `chore:`, `test:`, and `refactor:` do not trigger a release on their own.
+
+On every push to `main`, the release workflow opens or updates a release pull request. That pull request bumps the version in `plugin.json` and in each SKILL.md `metadata.version`, and adds a CHANGELOG entry. Merging it tags `vX.Y.Z` and publishes the GitHub release.
+
+Do not change version numbers by hand. Each SKILL.md `metadata.version` line keeps its `# x-release-please-version` comment so releases can update it, and `tools/validate_skills.py` fails if a skill's version differs from `plugin.json` or the comment is missing.
+
+The workflow uses a repository secret named `RELEASE_TOKEN`: a fine-grained personal access token for this repository only, with read and write access to Contents, Pull requests, and Issues (used for release labels). When it expires, create a new one and update the secret.
 
 ## Pull requests
 

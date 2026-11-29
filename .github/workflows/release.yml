@@ -1,0 +1,27 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+
+# The release PR, tag, and GitHub release are created with RELEASE_TOKEN, a
+# fine-grained personal access token scoped to this repository. That keeps
+# release commits under the maintainer's identity and lets CI run on the
+# release PR (events created with the default GITHUB_TOKEN do not trigger
+# workflows). The default token itself needs no write access here.
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

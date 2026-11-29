@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "ef2347883cd3905ed9280a47d9e89de80e7c8d59",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "include-component-in-tag": false,
+      "bump-minor-pre-major": true,
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "plugins/git-workflow/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/git-workflow/skills/code-review/SKILL.md"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/git-workflow/skills/commit/SKILL.md"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/git-workflow/skills/open-pr/SKILL.md"
+        }
+      ]
+    }
+  }
+}
