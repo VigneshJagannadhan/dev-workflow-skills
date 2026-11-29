@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Before 1.0.0, the public API may change in any minor release.
 
+## [0.1.1](https://github.com/VigneshJagannadhan/git-workflow-skills/compare/v0.1.0...v0.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* skills offer to edit the team's .gitignore in shared repos ([bc28072](https://github.com/VigneshJagannadhan/git-workflow-skills/commit/bc280720995b6a4facd9aa71666c7fce67ea70fb))
+
 ## [0.1.0] - 2026-11-29
 
 ### Added
