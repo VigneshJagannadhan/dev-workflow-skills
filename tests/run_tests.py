@@ -394,6 +394,19 @@ class TestConfig(Base):
         self.assertIn("suggestion", data)
         self.assertEqual(self.e.git(repo, "status", "--porcelain", "--", ".git-workflow.json"),
                          "?? .git-workflow.json")
+        exclude = data["excludeFile"]
+        self.assertTrue(os.path.isabs(exclude))
+        self.assertTrue(exclude.endswith(os.path.join("info", "exclude")))
+        self.assertIn(exclude, data["suggestion"])
+        # Following the suggestion ignores the file without touching .gitignore.
+        os.makedirs(os.path.dirname(exclude), exist_ok=True)
+        with open(exclude, "a", encoding="utf-8") as handle:
+            handle.write("\n.git-workflow.json\n")
+        self.assertEqual(self.e.git(repo, "status", "--porcelain", "--", ".git-workflow.json"), "")
+        self.assertFalse(os.path.exists(os.path.join(repo, ".gitignore")))
+        data = self.e.script(COMMIT, "save_config.py", "--scope", "project", "--set", "offerHook=true", cwd=repo)[1]
+        self.assertTrue(data["gitignored"])
+        self.assertNotIn("suggestion", data)
 
     def test_committed_project_file_cannot_disable_safety(self):
         repo = self.e.new_repo(remote=False)

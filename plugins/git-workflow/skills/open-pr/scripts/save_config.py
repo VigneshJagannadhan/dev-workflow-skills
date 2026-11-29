@@ -11,7 +11,9 @@ Examples:
 
 --set values are parsed as JSON when possible, otherwise taken as a string.
 The project file is never staged or committed; the output says whether it is
-git-ignored so the agent can suggest adding it to .gitignore.
+git-ignored and, if not, gives the repository's local exclude file
+(.git/info/exclude) so the agent can offer to ignore it without editing the
+tracked .gitignore.
 
 Exit codes: 0 saved, 1 invalid key or value, 2 usage or environment error.
 """
@@ -127,7 +129,19 @@ def main(argv=None):
         ).returncode == 0
         result["gitignored"] = ignored
         if not ignored:
-            result["suggestion"] = f"Add '{load_config.PROJECT_FILE}' to .gitignore so it is never committed."
+            # The local exclude file ignores the config on this machine only, so a
+            # shared repository's tracked .gitignore is never changed.
+            out = subprocess.run(
+                ["git", "rev-parse", "--path-format=absolute", "--git-path", "info/exclude"],
+                cwd=root, capture_output=True, text=True, check=False,
+            )
+            exclude = out.stdout.strip() if out.returncode == 0 else None
+            result["excludeFile"] = exclude
+            where = exclude or ".git/info/exclude"
+            result["suggestion"] = (
+                f"Add '{load_config.PROJECT_FILE}' to {where} so it is never committed. "
+                "This ignores it on this machine only and leaves the tracked .gitignore unchanged."
+            )
     print(json.dumps(result, indent=2))
     return 0
 
