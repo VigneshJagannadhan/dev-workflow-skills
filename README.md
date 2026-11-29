@@ -1,5 +1,9 @@
 # git-workflow-skills
 
+[![validate](https://github.com/VigneshJagannadhan/git-workflow-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/VigneshJagannadhan/git-workflow-skills/actions/workflows/validate.yml)
+[![release](https://img.shields.io/github/v/release/VigneshJagannadhan/git-workflow-skills)](https://github.com/VigneshJagannadhan/git-workflow-skills/releases/latest)
+[![license](https://img.shields.io/github/license/VigneshJagannadhan/git-workflow-skills)](LICENSE)
+
 Three focused, agent-neutral skills for everyday git work, with safety checks that do not depend on the agent behaving well:
 
 | Skill | What it does | Say something like |
