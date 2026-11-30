@@ -22,6 +22,7 @@ SKILLS = os.path.join(ROOT, "plugins", "dev-workflow", "skills")
 COMMIT = os.path.join(SKILLS, "commit")
 OPEN_PR = os.path.join(SKILLS, "open-pr")
 REVIEW = os.path.join(SKILLS, "pr-review")
+INVESTIGATE = os.path.join(SKILLS, "investigate-bug")
 HOOK = os.path.join(COMMIT, "assets", "commit-msg")
 CASES = os.path.join(ROOT, "tests", "fixtures", "attribution-cases.txt")
 
@@ -337,6 +338,24 @@ class TestDetectTicket(Base):
         self.assertEqual(self.detect(repo, "--branch", "feature/ABC-1")["status"], "disabled")
 
 
+    def test_ticket_from_report_text(self):
+        repo = self.e.new_repo(remote=False)
+        expected = {
+            "Bug #123: cart empties after login": "#123",
+            "ABC-45 checkout total is wrong": "ABC-45",
+            "AB#9876 - logout button does nothing": "AB#9876",
+        }
+        for text, ticket in expected.items():
+            data = self.detect(repo, "--branch", "main", "--text", text)
+            self.assertEqual((data["ticket"], data["needsConfirmation"]), (ticket, True), text)
+            self.assertTrue(data["source"].startswith("text-heuristic"), text)
+        for text in ("UTF-8 names break the export", "SHA-256 mismatch on upload", "page shows &#39; instead of '"):
+            self.assertEqual(self.detect(repo, "--branch", "main", "--text", text)["status"], "not-found", text)
+        # A configured pattern matches the text before the branch, with no confirmation needed.
+        data = self.detect(repo, "--branch", "feature/WEB-1-x", "--text", "WEB-77 crash", "--pattern", r"WEB-\d+")
+        self.assertEqual((data["ticket"], data["source"], data["needsConfirmation"]), ("WEB-77", "text", False))
+
+
 class TestDetectHost(Base):
     def test_hosts(self):
         cases = {
@@ -421,6 +440,17 @@ class TestConfig(Base):
         self.assertEqual(data["config"]["baseBranch"], "main")
 
 
+    def test_branch_format_needs_slug(self):
+        repo = self.e.new_repo(remote=False)
+        code, _, _ = self.e.script(COMMIT, "save_config.py", "--scope", "project",
+                                   "--set", 'branchFormat="{ticket}/fix"', cwd=repo)
+        self.assertEqual(code, 1)
+        code, data, _ = self.e.script(COMMIT, "save_config.py", "--scope", "project",
+                                      "--set", 'branchFormat="{ticket}/{slug}"', cwd=repo)
+        self.assertEqual(code, 0)
+        self.assertEqual(data["config"]["branchFormat"], "{ticket}/{slug}")
+
+
 class TestLegacyConfig(Base):
     """Config files from before the rename (git-workflow) keep working."""
 
@@ -469,6 +499,42 @@ class TestLegacyConfig(Base):
         data = self.e.script(COMMIT, "load_config.py", cwd=repo)[1]
         self.assertTrue(data["config"]["confirmBeforePush"])
         self.assertIn("main", data["config"]["protectedBranches"])
+
+
+class TestBranchName(Base):
+    def name(self, repo, *args):
+        return self.e.script(INVESTIGATE, "branch_name.py", *args, cwd=repo)
+
+    def test_default_formats(self):
+        repo = self.e.new_repo(remote=False)
+        data = self.name(repo, "--summary", "Cart empties after login!")[1]
+        self.assertEqual(data["branch"], "fix/cart-empties-after-login")
+        data = self.name(repo, "--summary", "cart empties", "--ticket", "ABC-12")[1]
+        self.assertEqual(data["branch"], "fix/ABC-12-cart-empties")
+        data = self.name(repo, "--summary", "cart empties", "--ticket", "#88", "--type", "feat")[1]
+        self.assertEqual(data["branch"], "feat/88-cart-empties")
+
+    def test_configured_format_and_missing_ticket(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.script(COMMIT, "save_config.py", "--scope", "project", "--set", 'branchFormat="{ticket}/{slug}"',
+                      cwd=repo)
+        data = self.name(repo, "--summary", "logout does nothing", "--ticket", "AB#4567")[1]
+        self.assertEqual(data["branch"], "AB#4567/logout-does-nothing")
+        data = self.name(repo, "--summary", "logout does nothing")[1]
+        self.assertEqual(data["branch"], "fix/logout-does-nothing")
+        self.assertTrue(data["notes"])
+
+    def test_slug_length_invalid_and_existing(self):
+        repo = self.e.new_repo(remote=False)
+        data = self.name(repo, "--summary", "a very long summary " * 10)[1]
+        self.assertLessEqual(len(data["slug"]), 40)
+        code, data, _ = self.name(repo, "--summary", "x", "--ticket", "bad..ticket")
+        self.assertEqual((code, data["valid"]), (1, False))
+        self.e.git(repo, "branch", "fix/known-bug")
+        data = self.name(repo, "--summary", "known bug")[1]
+        self.assertTrue(data["exists"])
+        code, _, _ = self.name(repo, "--summary", "!!!")
+        self.assertEqual(code, 2)
 
 
 class TestPreflight(Base):

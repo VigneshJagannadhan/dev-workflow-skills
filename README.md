@@ -4,10 +4,11 @@
 [![release](https://img.shields.io/github/v/release/VigneshJagannadhan/dev-workflow-skills)](https://github.com/VigneshJagannadhan/dev-workflow-skills/releases/latest)
 [![license](https://img.shields.io/github/license/VigneshJagannadhan/dev-workflow-skills)](LICENSE)
 
-Agent-neutral skills for everyday development work, with safety checks that do not depend on the agent behaving well:
+Agent-neutral skills that take a bug from report to pull request: find the root cause, fix it, review it, commit it, and open the PR. The safety checks do not depend on the agent behaving well.
 
 | Skill | What it does | Say something like |
 |---|---|---|
+| `investigate-bug` | Steps to reproduce, root cause with `file:line` evidence, a long-term fix (A) and a scoped fix (B) with a recommendation; applies the one you pick on a new branch, with a regression test | "fix this bug", "why does checkout fail", "Bug #123: cart empties after login" |
 | `pr-review` | Reviews code, diffs, or PRs/MRs; prioritized findings with suggested changes; security pass; optional gitleaks/semgrep | "review this PR", "review my changes" |
 | `commit` | Scans staged changes for secrets, writes a Conventional Commits message, commits after confirmation | "commit my changes" |
 | `open-pr` | Pre-flight checks, push after confirmation, opens a GitHub PR or GitLab MR with a clear description | "open a pull request" |
@@ -49,7 +50,7 @@ Each skill folder is self-contained (its scripts are copied in), so you can inst
 - `git` and Python 3.9+ (standard library only; nothing is installed)
 - Optional: `gh` (GitHub), `glab` (GitLab), `gitleaks`, `semgrep`
 
-Missing optional tools are reported and skipped. Without git, `pr-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
+Missing optional tools are reported and skipped. Without git, `investigate-bug` still works from pasted code and reports, `pr-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
 
 ## Upgrading from git-workflow
 
@@ -87,6 +88,7 @@ Skills cannot remember anything between runs, so they read these files at the st
 | `protectedBranches` | list of globs | `["main", "master", "develop", "release/*"]` | Branches that are never pushed to. The base branch is always protected too. |
 | `confirmedRemotes` | list of URLs | `[]` | Remotes you approved for pushing without confirmation. Written by `open-pr`. |
 | `offerHook` | bool | `true` | Whether `commit` may offer to install the commit-msg hook. |
+| `branchFormat` | string or `null` | `null` | Branch name for fixes from `investigate-bug`, with `{type}`, `{ticket}`, and `{slug}` (required). `null` = `{type}/{ticket}-{slug}`, or `{type}/{slug}` without a ticket. Example: `"{ticket}/{slug}"` gives `AB#123/cart-empties-after-login`. |
 
 Example `.dev-workflow.json`:
 
@@ -109,7 +111,9 @@ If `.dev-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 - never push if the secret scan finds blocking issues in any commit being pushed (each commit is scanned, so a secret added and later removed still blocks)
 - never push to a remote you have not confirmed
 
-**Untrusted input.** PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `pr-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
+**Investigation before edits in `investigate-bug`.** It only reads until you pick a fix. It asks before running tests, builds, or the app, and never runs deploys, migrations, or package installs on its own. It never commits, pushes, stashes, or discards your changes; committing and opening the PR are left to `commit` and `open-pr`.
+
+**Untrusted input.** Bug reports and tickets, PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `pr-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
 
 **Secret scan.** `commit` blocks `.env` files, private keys, credentials files, common token formats, and binaries over 5 MiB, unless you explicitly accept a specific finding. Excerpts are redacted.
 

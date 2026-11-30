@@ -1,6 +1,6 @@
 {
   "name": "vk-dev-skills",
-  "description": "Agent-neutral development workflow skills: code review, Conventional Commits, and pull/merge requests with safety checks.",
+  "description": "Agent-neutral development workflow skills: bug investigation and fixes, code review, Conventional Commits, and pull/merge requests with safety checks.",
   "owner": {
     "name": "Vignesh Jagannadhan",
     "url": "https://github.com/VigneshJagannadhan"
@@ -9,9 +9,11 @@
     {
       "name": "dev-workflow",
       "source": "./plugins/dev-workflow",
-      "description": "Review code and PRs, create Conventional Commits with a secret scan, and open PRs/MRs with hard safety stops.",
+      "description": "Investigate bugs to the root cause and fix them, review code and PRs, create Conventional Commits with a secret scan, and open PRs/MRs with hard safety stops.",
       "category": "development",
       "tags": [
+        "debugging",
+        "bug-fix",
         "code-review",
         "git",
         "commits",

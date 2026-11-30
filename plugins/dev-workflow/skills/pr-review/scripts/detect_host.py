@@ -118,7 +118,7 @@ def main(argv=None):
             print(f"error: {exc}", file=sys.stderr)
             return 2
         if not url:
-            print(f"error: remote '{args.remote}' not found (is this a git repository?)", file=sys.stderr)
+            print(f"error: remote '{args.remote}' not found (the repository has no such remote, or this is not a git repository)", file=sys.stderr)
             print(json.dumps({"host": "none", "remote": args.remote}))
             return 1
     print(json.dumps(detect(url, args.base, args.head), indent=2))

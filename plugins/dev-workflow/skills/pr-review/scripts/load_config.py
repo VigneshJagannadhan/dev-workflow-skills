@@ -40,6 +40,7 @@ DEFAULTS = {
     "protectedBranches": ["main", "master", "develop", "release/*"],
     "confirmedRemotes": [],  # remote URLs the user approved for pushes without re-confirmation
     "offerHook": True,  # whether the commit skill may offer to install the commit-msg hook
+    "branchFormat": None,  # None = "{type}/{ticket}-{slug}", or "{type}/{slug}" without a ticket
 }
 
 TYPES = {
@@ -50,6 +51,7 @@ TYPES = {
     "protectedBranches": (list,),
     "confirmedRemotes": (list,),
     "offerHook": (bool,),
+    "branchFormat": (str, type(None)),
 }
 
 # Keys a committed (tracked) project file must not be able to set.
@@ -103,6 +105,9 @@ def validate(data, label, warnings):
             continue
         if key in ("protectedBranches", "confirmedRemotes") and not all(isinstance(v, str) for v in value):
             warnings.append(f"{label}: '{key}' must be a list of strings, ignored")
+            continue
+        if key == "branchFormat" and value is not None and "{slug}" not in value:
+            warnings.append(f"{label}: 'branchFormat' must contain {{slug}}, ignored")
             continue
         if key == "ticketPattern" and value:
             try:

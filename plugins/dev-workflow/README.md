@@ -1,7 +1,8 @@
 # dev-workflow
 
-Agent-neutral development workflow skills:
+Agent-neutral skills that take a bug from report to pull request:
 
+- `investigate-bug`: turns a bug report into steps to reproduce, a root cause with evidence, a long-term fix (A) and a scoped fix (B) with a recommendation, then applies the fix you pick on a new branch with a regression test.
 - `pr-review`: reviews code, diffs, and pull/merge requests with prioritized findings, suggested changes, and a security pass. Read-only unless you confirm posting.
 - `commit`: scans staged changes for secrets and writes a Conventional Commits message, then commits after you confirm.
 - `open-pr`: runs pre-flight checks, pushes after confirmation, and opens a GitHub PR or GitLab MR with a clear description and ticket reference.
