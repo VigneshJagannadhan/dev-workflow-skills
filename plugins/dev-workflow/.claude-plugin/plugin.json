@@ -1,0 +1,24 @@
+{
+  "name": "dev-workflow",
+  "version": "0.2.0",
+  "description": "Investigate bugs to the root cause and fix them, review code and PRs, create Conventional Commits with a secret scan, and open PRs/MRs with hard safety stops.",
+  "author": {
+    "name": "Vignesh Jagannadhan",
+    "url": "https://github.com/VigneshJagannadhan"
+  },
+  "homepage": "https://github.com/VigneshJagannadhan/dev-workflow-skills",
+  "repository": "https://github.com/VigneshJagannadhan/dev-workflow-skills",
+  "license": "MIT",
+  "keywords": [
+    "debugging",
+    "bug-fix",
+    "root-cause",
+    "code-review",
+    "git",
+    "commit",
+    "pull-request",
+    "merge-request",
+    "conventional-commits",
+    "security"
+  ]
+}

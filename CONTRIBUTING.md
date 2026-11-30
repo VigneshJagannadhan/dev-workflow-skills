@@ -15,11 +15,11 @@ Thanks for helping improve these skills. This guide covers the ground rules, lay
 
 ```
 .claude-plugin/marketplace.json                  marketplace manifest
-plugins/git-workflow/.claude-plugin/plugin.json  plugin manifest
-plugins/git-workflow/skills/<skill>/SKILL.md     skill entry point
-plugins/git-workflow/skills/<skill>/references/  long-form material (one level deep)
-plugins/git-workflow/skills/<skill>/scripts/     helper scripts
-plugins/git-workflow/skills/<skill>/assets/      templates and static files
+plugins/dev-workflow/.claude-plugin/plugin.json  plugin manifest
+plugins/dev-workflow/skills/<skill>/SKILL.md     skill entry point
+plugins/dev-workflow/skills/<skill>/references/  long-form material (one level deep)
+plugins/dev-workflow/skills/<skill>/scripts/     helper scripts
+plugins/dev-workflow/skills/<skill>/assets/      templates and static files
 shared/scripts/                                  canonical copies of shared scripts
 tools/sync-shared.sh                             copies shared/scripts into each skill
 tools/validate_skills.py                         validates frontmatter, limits, links, manifests
@@ -33,7 +33,7 @@ release-please-config.json                       release configuration
 
 ## Adding a skill
 
-1. Create `plugins/git-workflow/skills/<name>/SKILL.md`.
+1. Create `plugins/dev-workflow/skills/<name>/SKILL.md`.
 2. Set `name` to the directory name. Use lowercase letters, digits, and hyphens only. Maximum 64 characters.
 3. Write the `description` in the third person. It must say what the skill does and when to use it, and include trigger phrases. Maximum 200 characters (project rule; the Agent Skills spec allows 1024).
 4. Keep the body under 500 lines. Move long material into `references/`, one level deep.
@@ -57,7 +57,7 @@ Scripts used by more than one skill live in `shared/scripts/`.
 
 ## Attribution patterns
 
-The attribution check exists twice: in `shared/scripts/validate_message.py` and in the POSIX sh hook `plugins/git-workflow/skills/commit/assets/commit-msg` (a hook must work on its own once copied into `.git/hooks`). When you change a pattern:
+The attribution check exists twice: in `shared/scripts/validate_message.py` and in the POSIX sh hook `plugins/dev-workflow/skills/commit/assets/commit-msg` (a hook must work on its own once copied into `.git/hooks`). When you change a pattern:
 
 1. Change both files identically (patterns use syntax valid in both Python `re` and POSIX ERE).
 2. Add BLOCK and ALLOW cases to `tests/fixtures/attribution-cases.txt`. The test suite runs both implementations against every case.
@@ -71,10 +71,10 @@ python3 tests/run_tests.py
 python3 tools/validate_skills.py
 tools/sync-shared.sh --check
 python3 tools/check_forbidden_strings.py
-shellcheck plugins/git-workflow/skills/commit/assets/commit-msg tools/*.sh
+shellcheck plugins/dev-workflow/skills/commit/assets/commit-msg tools/*.sh
 ```
 
-If you have an agent CLI that supports plugin marketplaces, run its plugin validate command on the repo root and on `plugins/git-workflow`.
+If you have an agent CLI that supports plugin marketplaces, run its plugin validate command on the repo root and on `plugins/dev-workflow`.
 
 ## Releases
 

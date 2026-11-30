@@ -8,7 +8,7 @@ Only the latest release receives security fixes.
 
 Please report vulnerabilities privately through GitHub private vulnerability reporting:
 
-https://github.com/VigneshJagannadhan/git-workflow-skills/security/advisories/new
+https://github.com/VigneshJagannadhan/dev-workflow-skills/security/advisories/new
 
 Do not open public issues for security problems.
 

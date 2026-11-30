@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Load git-workflow-skills config (defaults < user < project) and print it as JSON.
+"""Load dev-workflow-skills config (defaults < user < project) and print it as JSON.
 
-User file:    $XDG_CONFIG_HOME/git-workflow-skills/config.json
-              (falls back to ~/.config/git-workflow-skills/config.json)
-Project file: <repo root>/.git-workflow.json
+User file:    $XDG_CONFIG_HOME/dev-workflow-skills/config.json
+              (falls back to ~/.config/dev-workflow-skills/config.json)
+Project file: <repo root>/.dev-workflow.json
+
+Legacy names from before the rename (git-workflow-skills/config.json and
+.git-workflow.json) are still read when the new file does not exist, with a
+warning; save_config.py moves their keys to the new file on the next save.
 
 Safety: if the project file is tracked by git (committed by someone), its
 safety-relevant keys are ignored, so a cloned repo cannot switch off
@@ -22,7 +26,11 @@ import re
 import subprocess
 import sys
 
-PROJECT_FILE = ".git-workflow.json"
+PROJECT_FILE = ".dev-workflow.json"
+USER_DIR = "dev-workflow-skills"
+# Names used before the plugin was renamed from git-workflow; read as a fallback.
+LEGACY_PROJECT_FILE = ".git-workflow.json"
+LEGACY_USER_DIR = "git-workflow-skills"
 
 DEFAULTS = {
     "confirmBeforePush": True,
@@ -32,6 +40,7 @@ DEFAULTS = {
     "protectedBranches": ["main", "master", "develop", "release/*"],
     "confirmedRemotes": [],  # remote URLs the user approved for pushes without re-confirmation
     "offerHook": True,  # whether the commit skill may offer to install the commit-msg hook
+    "branchFormat": None,  # None = "{type}/{ticket}-{slug}", or "{type}/{slug}" without a ticket
 }
 
 TYPES = {
@@ -42,15 +51,30 @@ TYPES = {
     "protectedBranches": (list,),
     "confirmedRemotes": (list,),
     "offerHook": (bool,),
+    "branchFormat": (str, type(None)),
 }
 
 # Keys a committed (tracked) project file must not be able to set.
 SAFETY_KEYS = ("confirmBeforePush", "protectedBranches", "confirmedRemotes")
 
 
+def _config_base() -> str:
+    return os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+
+
 def user_config_path() -> str:
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-    return os.path.join(base, "git-workflow-skills", "config.json")
+    return os.path.join(_config_base(), USER_DIR, "config.json")
+
+
+def legacy_user_config_path() -> str:
+    return os.path.join(_config_base(), LEGACY_USER_DIR, "config.json")
+
+
+def pick(path, legacy):
+    """Return (path to read, legacy path in use or None). The new name wins when both exist."""
+    if not os.path.isfile(path) and os.path.isfile(legacy):
+        return legacy, legacy
+    return path, None
 
 
 def git(args, cwd):
@@ -82,6 +106,9 @@ def validate(data, label, warnings):
         if key in ("protectedBranches", "confirmedRemotes") and not all(isinstance(v, str) for v in value):
             warnings.append(f"{label}: '{key}' must be a list of strings, ignored")
             continue
+        if key == "branchFormat" and value is not None and "{slug}" not in value:
+            warnings.append(f"{label}: 'branchFormat' must contain {{slug}}, ignored")
+            continue
         if key == "ticketPattern" and value:
             try:
                 re.compile(value)
@@ -102,14 +129,24 @@ def load(cwd="."):
     warnings = []
     config = {k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULTS.items()}
     sources = {k: "default" for k in DEFAULTS}
-    files = {"user": user_config_path(), "project": None, "projectTracked": False}
+    user_path, legacy_user = pick(user_config_path(), legacy_user_config_path())
+    files = {"user": user_path, "project": None, "projectTracked": False, "legacy": []}
+    if legacy_user:
+        files["legacy"].append(legacy_user)
 
     layers = [("user", files["user"])]
     root = repo_root(cwd)
     if root:
-        files["project"] = os.path.join(root, PROJECT_FILE)
+        project_path, legacy_project = pick(os.path.join(root, PROJECT_FILE), os.path.join(root, LEGACY_PROJECT_FILE))
+        files["project"] = project_path
+        if legacy_project:
+            files["legacy"].append(legacy_project)
         layers.append(("project", files["project"]))
-        files["projectTracked"] = git(["ls-files", "--error-unmatch", PROJECT_FILE], root) is not None
+        name = os.path.basename(project_path)
+        files["projectTracked"] = git(["ls-files", "--error-unmatch", name], root) is not None
+
+    for path in files["legacy"]:
+        warnings.append(f"{path} uses the old name; it is still read, and the next saved preference moves it")
 
     for label, path in layers:
         if not path or not os.path.isfile(path):
@@ -134,7 +171,7 @@ def load(cwd="."):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Print the merged git-workflow-skills config (defaults < user < project) as JSON."
+        description="Print the merged dev-workflow-skills config (defaults < user < project) as JSON."
     )
     parser.add_argument("--repo", default=".", help="path inside the repository (default: current directory)")
     args = parser.parse_args(argv)

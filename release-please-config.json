@@ -9,20 +9,24 @@
       "extra-files": [
         {
           "type": "json",
-          "path": "plugins/git-workflow/.claude-plugin/plugin.json",
+          "path": "plugins/dev-workflow/.claude-plugin/plugin.json",
           "jsonpath": "$.version"
         },
         {
           "type": "generic",
-          "path": "plugins/git-workflow/skills/pr-review/SKILL.md"
+          "path": "plugins/dev-workflow/skills/investigate-bug/SKILL.md"
         },
         {
           "type": "generic",
-          "path": "plugins/git-workflow/skills/commit/SKILL.md"
+          "path": "plugins/dev-workflow/skills/pr-review/SKILL.md"
         },
         {
           "type": "generic",
-          "path": "plugins/git-workflow/skills/open-pr/SKILL.md"
+          "path": "plugins/dev-workflow/skills/commit/SKILL.md"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/dev-workflow/skills/open-pr/SKILL.md"
         }
       ]
     }

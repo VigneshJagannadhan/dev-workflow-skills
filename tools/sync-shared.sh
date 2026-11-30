@@ -23,16 +23,16 @@ esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 shared="$root/shared/scripts"
-skills="$root/plugins/git-workflow/skills"
+skills="$root/plugins/dev-workflow/skills"
 
 # script:skill,skill,...
 MAP="
-load_config.py:pr-review,commit,open-pr
-save_config.py:commit,open-pr
-detect_host.py:pr-review,open-pr
+load_config.py:pr-review,commit,open-pr,investigate-bug
+save_config.py:commit,open-pr,investigate-bug
+detect_host.py:pr-review,open-pr,investigate-bug
 scan_secrets.py:pr-review,commit,open-pr
 validate_message.py:commit,open-pr
-detect_ticket.py:commit,open-pr
+detect_ticket.py:commit,open-pr,investigate-bug
 "
 
 drift=0

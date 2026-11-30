@@ -1,13 +1,14 @@
-# git-workflow-skills
+# dev-workflow-skills
 
-[![validate](https://github.com/VigneshJagannadhan/git-workflow-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/VigneshJagannadhan/git-workflow-skills/actions/workflows/validate.yml)
-[![release](https://img.shields.io/github/v/release/VigneshJagannadhan/git-workflow-skills)](https://github.com/VigneshJagannadhan/git-workflow-skills/releases/latest)
-[![license](https://img.shields.io/github/license/VigneshJagannadhan/git-workflow-skills)](LICENSE)
+[![validate](https://github.com/VigneshJagannadhan/dev-workflow-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/VigneshJagannadhan/dev-workflow-skills/actions/workflows/validate.yml)
+[![release](https://img.shields.io/github/v/release/VigneshJagannadhan/dev-workflow-skills)](https://github.com/VigneshJagannadhan/dev-workflow-skills/releases/latest)
+[![license](https://img.shields.io/github/license/VigneshJagannadhan/dev-workflow-skills)](LICENSE)
 
-Three focused, agent-neutral skills for everyday git work, with safety checks that do not depend on the agent behaving well:
+Agent-neutral skills that take a bug from report to pull request: find the root cause, fix it, review it, commit it, and open the PR. The safety checks do not depend on the agent behaving well.
 
 | Skill | What it does | Say something like |
 |---|---|---|
+| `investigate-bug` | Steps to reproduce, root cause with `file:line` evidence, a long-term fix (A) and a scoped fix (B) with a recommendation; applies the one you pick on a new branch, with a regression test | "fix this bug", "why does checkout fail", "Bug #123: cart empties after login" |
 | `pr-review` | Reviews code, diffs, or PRs/MRs; prioritized findings with suggested changes; security pass; optional gitleaks/semgrep | "review this PR", "review my changes" |
 | `commit` | Scans staged changes for secrets, writes a Conventional Commits message, commits after confirmation | "commit my changes" |
 | `open-pr` | Pre-flight checks, push after confirmation, opens a GitHub PR or GitLab MR with a clear description | "open a pull request" |
@@ -23,15 +24,15 @@ The skills follow the open [Agent Skills](https://agentskills.io/specification) 
 In an agent session:
 
 ```
-/plugin marketplace add VigneshJagannadhan/git-workflow-skills
-/plugin install git-workflow@vk-git-skills
+/plugin marketplace add VigneshJagannadhan/dev-workflow-skills
+/plugin install dev-workflow@vk-dev-skills
 ```
 
 Or from a terminal:
 
 ```
-claude plugin marketplace add VigneshJagannadhan/git-workflow-skills
-claude plugin install git-workflow@vk-git-skills
+claude plugin marketplace add VigneshJagannadhan/dev-workflow-skills
+claude plugin install dev-workflow@vk-dev-skills
 ```
 
 ### Any other agent
@@ -39,7 +40,7 @@ claude plugin install git-workflow@vk-git-skills
 Copy the skill folders into the skills directory your agent reads (see its documentation):
 
 ```
-cp -R plugins/git-workflow/skills/* <your-agent-skills-dir>/
+cp -R plugins/dev-workflow/skills/* <your-agent-skills-dir>/
 ```
 
 Each skill folder is self-contained (its scripts are copied in), so you can install just one.
@@ -49,17 +50,30 @@ Each skill folder is self-contained (its scripts are copied in), so you can inst
 - `git` and Python 3.9+ (standard library only; nothing is installed)
 - Optional: `gh` (GitHub), `glab` (GitLab), `gitleaks`, `semgrep`
 
-Missing optional tools are reported and skipped. Without git, `pr-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
+Missing optional tools are reported and skipped. Without git, `investigate-bug` still works from pasted code and reports, `pr-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
+
+## Upgrading from git-workflow
+
+Before 0.3.0 this project was called `git-workflow-skills`, with the plugin `git-workflow@vk-git-skills`. To move to the new name:
+
+```
+claude plugin uninstall git-workflow
+claude plugin marketplace remove vk-git-skills
+claude plugin marketplace add VigneshJagannadhan/dev-workflow-skills
+claude plugin install dev-workflow@vk-dev-skills
+```
+
+Your saved preferences keep working. The skills still read `~/.config/git-workflow-skills/config.json` and `.git-workflow.json` when the new files do not exist, and the next preference you save moves them to the new names. Delete the old files afterwards. If a project's old `.git-workflow.json` is committed to the repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are not copied, for the same reason they are ignored on load.
 
 ## Configuration
 
 Preferences live outside this repository:
 
-- User: `~/.config/git-workflow-skills/config.json` (or `$XDG_CONFIG_HOME/git-workflow-skills/config.json`)
-- Project: `.git-workflow.json` in the repository root. Project values override user values. The skills never stage or commit it, but keep git from tracking it:
+- User: `~/.config/dev-workflow-skills/config.json` (or `$XDG_CONFIG_HOME/dev-workflow-skills/config.json`)
+- Project: `.dev-workflow.json` in the repository root. Project values override user values. The skills never stage or commit it, but keep git from tracking it:
   - Shared or team repository: add it to `.git/info/exclude`, which ignores it on your machine only and leaves the team's `.gitignore` untouched:
     ```
-    echo ".git-workflow.json" >> .git/info/exclude
+    echo ".dev-workflow.json" >> .git/info/exclude
     ```
   - Your own repository: adding it to `.gitignore` is fine.
 
@@ -74,8 +88,9 @@ Skills cannot remember anything between runs, so they read these files at the st
 | `protectedBranches` | list of globs | `["main", "master", "develop", "release/*"]` | Branches that are never pushed to. The base branch is always protected too. |
 | `confirmedRemotes` | list of URLs | `[]` | Remotes you approved for pushing without confirmation. Written by `open-pr`. |
 | `offerHook` | bool | `true` | Whether `commit` may offer to install the commit-msg hook. |
+| `branchFormat` | string or `null` | `null` | Branch name for fixes from `investigate-bug`, with `{type}`, `{ticket}`, and `{slug}` (required). `null` = `{type}/{ticket}-{slug}`, or `{type}/{slug}` without a ticket. Example: `"{ticket}/{slug}"` gives `AB#123/cart-empties-after-login`. |
 
-Example `.git-workflow.json`:
+Example `.dev-workflow.json`:
 
 ```json
 {
@@ -85,7 +100,7 @@ Example `.git-workflow.json`:
 }
 ```
 
-If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are ignored, so a cloned repository cannot switch off your confirmations.
+If `.dev-workflow.json` is committed to a repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are ignored, so a cloned repository cannot switch off your confirmations.
 
 ## Safety model
 
@@ -96,11 +111,13 @@ If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 - never push if the secret scan finds blocking issues in any commit being pushed (each commit is scanned, so a secret added and later removed still blocks)
 - never push to a remote you have not confirmed
 
-**Untrusted input.** PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `pr-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
+**Investigation before edits in `investigate-bug`.** It only reads until you pick a fix. It asks before running tests, builds, or the app, and never runs deploys, migrations, or package installs on its own. It never commits, pushes, stashes, or discards your changes; committing and opening the PR are left to `commit` and `open-pr`.
+
+**Untrusted input.** Bug reports and tickets, PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `pr-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
 
 **Secret scan.** `commit` blocks `.env` files, private keys, credentials files, common token formats, and binaries over 5 MiB, unless you explicitly accept a specific finding. Excerpts are redacted.
 
-**No attribution.** Commits use your git identity as configured; the skills never set author or committer and add no trailers except a ticket reference. Some agents add AI attribution (co-author trailers, "Generated with" lines) by default. The `validate_message.py` script rejects these in commit messages and PR text, and the optional `commit-msg` hook (`plugins/git-workflow/skills/commit/assets/commit-msg`) enforces the same check in git itself, which is the deterministic safeguard. The hook is installed only into the current repository's `.git/hooks`, only after you agree. It never touches global git config or `core.hooksPath`.
+**No attribution.** Commits use your git identity as configured; the skills never set author or committer and add no trailers except a ticket reference. Some agents add AI attribution (co-author trailers, "Generated with" lines) by default. The `validate_message.py` script rejects these in commit messages and PR text, and the optional `commit-msg` hook (`plugins/dev-workflow/skills/commit/assets/commit-msg`) enforces the same check in git itself, which is the deterministic safeguard. The hook is installed only into the current repository's `.git/hooks`, only after you agree. It never touches global git config or `core.hooksPath`.
 
 ## Limitations
 
@@ -113,11 +130,11 @@ If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 ## Uninstall
 
 ```
-claude plugin uninstall git-workflow
-claude plugin marketplace remove vk-git-skills
+claude plugin uninstall dev-workflow
+claude plugin marketplace remove vk-dev-skills
 ```
 
-For other agents, delete the copied skill folders. Then remove any files the skills created, if you no longer want them: `~/.config/git-workflow-skills/`, `.git-workflow.json` in your projects, and `.git/hooks/commit-msg` where you installed the hook (a `commit-msg.bak.*` backup exists if it replaced an earlier hook).
+For other agents, delete the copied skill folders. Then remove any files the skills created, if you no longer want them: `~/.config/dev-workflow-skills/`, `.dev-workflow.json` in your projects (and the old `~/.config/git-workflow-skills/` and `.git-workflow.json` from earlier versions), and `.git/hooks/commit-msg` where you installed the hook (a `commit-msg.bak.*` backup exists if it replaced an earlier hook).
 
 ## Contributing and security
 

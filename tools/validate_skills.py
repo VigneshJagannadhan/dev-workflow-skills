@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate skills and plugin manifests against the Agent Skills spec and project rules.
 
-Checks per skill (plugins/git-workflow/skills/<name>/):
+Checks per skill (plugins/dev-workflow/skills/<name>/):
   - SKILL.md frontmatter uses only spec fields: name, description, license, compatibility, metadata
   - name: 1-64 chars, a-z 0-9 and single hyphens, equals the directory, no reserved words
   - description: non-empty, at most 200 chars (project rule; spec allows 1024), no XML tags
@@ -25,8 +25,8 @@ import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
-SKILLS_DIR = os.path.join(ROOT, "plugins", "git-workflow", "skills")
-PLUGIN_MANIFEST = os.path.join(ROOT, "plugins", "git-workflow", ".claude-plugin", "plugin.json")
+SKILLS_DIR = os.path.join(ROOT, "plugins", "dev-workflow", "skills")
+PLUGIN_MANIFEST = os.path.join(ROOT, "plugins", "dev-workflow", ".claude-plugin", "plugin.json")
 ALLOWED_FIELDS = {"name", "description", "license", "compatibility", "metadata"}
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 RESERVED_IN_NAME = ("anthropic", "claude")
