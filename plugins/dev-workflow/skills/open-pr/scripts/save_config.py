@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write keys to the user or project git-workflow-skills config file.
+"""Write keys to the user or project dev-workflow-skills config file.
 
 Only run this after the user has agreed to save a preference.
 
@@ -14,6 +14,10 @@ The project file is never staged or committed; the output says whether it is
 git-ignored and, if not, gives the repository's local exclude file
 (.git/info/exclude) so the agent can offer to ignore it without editing the
 tracked .gitignore.
+
+If only a file with the old name exists (git-workflow-skills/config.json or
+.git-workflow.json), its keys are carried into the new file and the output
+names the old file in "migratedFrom" so the user can delete it.
 
 Exit codes: 0 saved, 1 invalid key or value, 2 usage or environment error.
 """
@@ -65,7 +69,7 @@ def atomic_write(path, data):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Save git-workflow-skills preferences (user or project scope).")
+    parser = argparse.ArgumentParser(description="Save dev-workflow-skills preferences (user or project scope).")
     parser.add_argument("--scope", choices=("user", "project"), required=True)
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="set a key (JSON value)")
     parser.add_argument("--add", action="append", default=[], metavar="KEY=VALUE", help="append to a list key")
@@ -78,23 +82,37 @@ def main(argv=None):
 
     if args.scope == "user":
         path = load_config.user_config_path()
+        legacy = load_config.legacy_user_config_path()
     else:
         root = load_config.repo_root(args.repo)
         if not root:
             print("error: project scope needs a git repository", file=sys.stderr)
             return 2
         path = os.path.join(root, load_config.PROJECT_FILE)
+        legacy = os.path.join(root, load_config.LEGACY_PROJECT_FILE)
 
+    source, migrated_from = load_config.pick(path, legacy)
     data = {}
-    if os.path.isfile(path):
+    if os.path.isfile(source):
         try:
-            data = load_config.read_json(path)
+            data = load_config.read_json(source)
         except (ValueError, OSError) as exc:
-            print(f"error: cannot read {path}: {exc}", file=sys.stderr)
+            print(f"error: cannot read {source}: {exc}", file=sys.stderr)
             return 2
         if not isinstance(data, dict):
-            print(f"error: {path} must contain a JSON object", file=sys.stderr)
+            print(f"error: {source} must contain a JSON object", file=sys.stderr)
             return 2
+
+    dropped = []
+    if migrated_from and args.scope == "project":
+        # A committed old-name file has its safety keys ignored on load. Copying them
+        # into the new, untracked file would turn them on, so leave them behind.
+        root = os.path.dirname(path)
+        tracked = load_config.git(["ls-files", "--error-unmatch", load_config.LEGACY_PROJECT_FILE], root) is not None
+        if tracked:
+            dropped = [key for key in load_config.SAFETY_KEYS if key in data]
+            for key in dropped:
+                del data[key]
 
     try:
         for pair in args.set:
@@ -122,6 +140,18 @@ def main(argv=None):
 
     atomic_write(path, clean)
     result = {"saved": path, "scope": args.scope, "config": clean}
+    if migrated_from:
+        result["migratedFrom"] = migrated_from
+        result["migrationNote"] = (
+            f"Preferences from {migrated_from} (old name) were copied to {path}. "
+            "The old file is no longer read and can be deleted."
+        )
+        if dropped:
+            result["droppedKeys"] = dropped
+            result["migrationNote"] += (
+                f" The old file is committed to the repository, so its {', '.join(dropped)} "
+                "settings were not copied."
+            )
     if args.scope == "project":
         root = os.path.dirname(path)
         ignored = subprocess.run(

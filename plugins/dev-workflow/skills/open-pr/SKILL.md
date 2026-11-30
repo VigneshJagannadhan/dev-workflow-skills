@@ -100,7 +100,7 @@ python3 scripts/save_config.py --scope project --set confirmBeforePush=false --a
 
 On no: `python3 scripts/save_config.py --scope project --set confirmBeforePush=true`, so the question is not repeated in this project.
 
-Whenever a `save_config.py` output contains `suggestion`, offer to append the line `.git-workflow.json` to the file in `excludeFile` (the repository's local `.git/info/exclude`) and do it only if the user agrees. Do not edit the tracked `.gitignore` unless the user asks for that instead. Never stage or commit `.git-workflow.json`.
+Whenever a `save_config.py` output contains `suggestion`, offer to append the line `.dev-workflow.json` to the file in `excludeFile` (the repository's local `.git/info/exclude`) and do it only if the user agrees. Do not edit the tracked `.gitignore` unless the user asks for that instead. Never stage or commit `.dev-workflow.json`.
 
 When `confirmationRequired` is false (which needs `remoteConfirmed` to be true), show a one-line summary (branch, remote, title) instead of asking. Hard stops still apply.
 

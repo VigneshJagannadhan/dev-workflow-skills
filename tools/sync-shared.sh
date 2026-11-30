@@ -23,7 +23,7 @@ esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 shared="$root/shared/scripts"
-skills="$root/plugins/git-workflow/skills"
+skills="$root/plugins/dev-workflow/skills"
 
 # script:skill,skill,...
 MAP="

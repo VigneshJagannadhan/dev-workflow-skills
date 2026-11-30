@@ -83,7 +83,7 @@ python3 scripts/save_config.py --scope project --set 'ticketPattern="[A-Z][A-Z0-
 python3 scripts/save_config.py --scope project --set 'ticketPattern=""'      # project has no tickets
 ```
 
-Use `--scope user` for all projects. Build the regex from the user's example, or use `suggestedPattern` if the user confirmed it. If the output contains `suggestion`, offer to append the line `.git-workflow.json` to the file in `excludeFile` (the repository's local `.git/info/exclude`) and do it only if the user agrees. Do not edit the tracked `.gitignore`, which is shared with everyone who works on the repository, unless the user asks for that instead. Never stage or commit `.git-workflow.json`.
+Use `--scope user` for all projects. Build the regex from the user's example, or use `suggestedPattern` if the user confirmed it. If the output contains `suggestion`, offer to append the line `.dev-workflow.json` to the file in `excludeFile` (the repository's local `.git/info/exclude`) and do it only if the user agrees. Do not edit the tracked `.gitignore`, which is shared with everyone who works on the repository, unless the user asks for that instead. Never stage or commit `.dev-workflow.json`.
 
 ### 6. Draft and validate message
 

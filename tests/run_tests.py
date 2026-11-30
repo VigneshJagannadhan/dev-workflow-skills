@@ -18,7 +18,7 @@ import tempfile
 import unittest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
-SKILLS = os.path.join(ROOT, "plugins", "git-workflow", "skills")
+SKILLS = os.path.join(ROOT, "plugins", "dev-workflow", "skills")
 COMMIT = os.path.join(SKILLS, "commit")
 OPEN_PR = os.path.join(SKILLS, "open-pr")
 REVIEW = os.path.join(SKILLS, "pr-review")
@@ -392,8 +392,8 @@ class TestConfig(Base):
         data = self.e.script(COMMIT, "save_config.py", "--scope", "project", "--set", "offerHook=false", cwd=repo)[1]
         self.assertFalse(data["gitignored"])
         self.assertIn("suggestion", data)
-        self.assertEqual(self.e.git(repo, "status", "--porcelain", "--", ".git-workflow.json"),
-                         "?? .git-workflow.json")
+        self.assertEqual(self.e.git(repo, "status", "--porcelain", "--", ".dev-workflow.json"),
+                         "?? .dev-workflow.json")
         exclude = data["excludeFile"]
         self.assertTrue(os.path.isabs(exclude))
         self.assertTrue(exclude.endswith(os.path.join("info", "exclude")))
@@ -401,8 +401,8 @@ class TestConfig(Base):
         # Following the suggestion ignores the file without touching .gitignore.
         os.makedirs(os.path.dirname(exclude), exist_ok=True)
         with open(exclude, "a", encoding="utf-8") as handle:
-            handle.write("\n.git-workflow.json\n")
-        self.assertEqual(self.e.git(repo, "status", "--porcelain", "--", ".git-workflow.json"), "")
+            handle.write("\n.dev-workflow.json\n")
+        self.assertEqual(self.e.git(repo, "status", "--porcelain", "--", ".dev-workflow.json"), "")
         self.assertFalse(os.path.exists(os.path.join(repo, ".gitignore")))
         data = self.e.script(COMMIT, "save_config.py", "--scope", "project", "--set", "offerHook=true", cwd=repo)[1]
         self.assertTrue(data["gitignored"])
@@ -410,15 +410,65 @@ class TestConfig(Base):
 
     def test_committed_project_file_cannot_disable_safety(self):
         repo = self.e.new_repo(remote=False)
-        self.e.write(repo, ".git-workflow.json", json.dumps(
+        self.e.write(repo, ".dev-workflow.json", json.dumps(
             {"confirmBeforePush": False, "protectedBranches": [], "confirmedRemotes": ["x"], "baseBranch": "main"}))
-        self.e.git(repo, "add", ".git-workflow.json")
+        self.e.git(repo, "add", ".dev-workflow.json")
         self.e.git(repo, "commit", "-q", "-m", "chore: add config")
         data = self.e.script(COMMIT, "load_config.py", cwd=repo)[1]
         self.assertTrue(data["config"]["confirmBeforePush"])
         self.assertIn("main", data["config"]["protectedBranches"])
         self.assertEqual(data["config"]["confirmedRemotes"], [])
         self.assertEqual(data["config"]["baseBranch"], "main")
+
+
+class TestLegacyConfig(Base):
+    """Config files from before the rename (git-workflow) keep working."""
+
+    def legacy_user(self):
+        return os.path.join(self.e.home, ".config", "git-workflow-skills", "config.json")
+
+    def test_legacy_files_are_read_with_warning(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.write(self.e.home, ".config/git-workflow-skills/config.json", json.dumps({"ticketRequired": True}))
+        self.e.write(repo, ".git-workflow.json", json.dumps({"baseBranch": "develop"}))
+        code, data, result = self.e.script(COMMIT, "load_config.py", cwd=repo)
+        self.assertEqual(code, 0)
+        self.assertTrue(data["config"]["ticketRequired"])
+        self.assertEqual(data["config"]["baseBranch"], "develop")
+        self.assertEqual(len(data["files"]["legacy"]), 2)
+        self.assertIn("old name", result.stderr)
+
+    def test_new_file_wins_over_legacy(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.write(repo, ".git-workflow.json", json.dumps({"baseBranch": "develop"}))
+        self.e.write(repo, ".dev-workflow.json", json.dumps({"baseBranch": "trunk"}))
+        data = self.e.script(COMMIT, "load_config.py", cwd=repo)[1]
+        self.assertEqual(data["config"]["baseBranch"], "trunk")
+        self.assertEqual(data["files"]["legacy"], [])
+
+    def test_save_migrates_legacy_keys(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.write(self.e.home, ".config/git-workflow-skills/config.json", json.dumps({"ticketRequired": True}))
+        data = self.e.script(COMMIT, "save_config.py", "--scope", "user", "--set", "offerHook=false", cwd=repo)[1]
+        self.assertEqual(data["migratedFrom"], self.legacy_user())
+        self.assertEqual(data["config"], {"offerHook": False, "ticketRequired": True})
+        self.assertTrue(data["saved"].endswith(os.path.join("dev-workflow-skills", "config.json")))
+        data = self.e.script(COMMIT, "load_config.py", cwd=repo)[1]
+        self.assertEqual(data["files"]["legacy"], [])
+        self.assertTrue(data["config"]["ticketRequired"])
+
+    def test_committed_legacy_file_does_not_migrate_safety_keys(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.write(repo, ".git-workflow.json", json.dumps(
+            {"confirmBeforePush": False, "protectedBranches": [], "baseBranch": "develop"}))
+        self.e.git(repo, "add", ".git-workflow.json")
+        self.e.git(repo, "commit", "-q", "-m", "chore: add old config")
+        data = self.e.script(COMMIT, "save_config.py", "--scope", "project", "--set", "offerHook=false", cwd=repo)[1]
+        self.assertEqual(sorted(data["droppedKeys"]), ["confirmBeforePush", "protectedBranches"])
+        self.assertEqual(data["config"], {"baseBranch": "develop", "offerHook": False})
+        data = self.e.script(COMMIT, "load_config.py", cwd=repo)[1]
+        self.assertTrue(data["config"]["confirmBeforePush"])
+        self.assertIn("main", data["config"]["protectedBranches"])
 
 
 class TestPreflight(Base):

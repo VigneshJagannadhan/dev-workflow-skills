@@ -1,5 +1,5 @@
 #!/bin/sh
-# commit-msg hook from the git-workflow "commit" skill.
+# commit-msg hook from the dev-workflow "commit" skill.
 #
 # Rejects commit messages that contain AI/agent attribution: co-author or
 # sign-off trailers naming an AI tool, "Generated with/by" lines, AI tool names,

@@ -1,10 +1,10 @@
-# git-workflow-skills
+# dev-workflow-skills
 
-[![validate](https://github.com/VigneshJagannadhan/git-workflow-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/VigneshJagannadhan/git-workflow-skills/actions/workflows/validate.yml)
-[![release](https://img.shields.io/github/v/release/VigneshJagannadhan/git-workflow-skills)](https://github.com/VigneshJagannadhan/git-workflow-skills/releases/latest)
-[![license](https://img.shields.io/github/license/VigneshJagannadhan/git-workflow-skills)](LICENSE)
+[![validate](https://github.com/VigneshJagannadhan/dev-workflow-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/VigneshJagannadhan/dev-workflow-skills/actions/workflows/validate.yml)
+[![release](https://img.shields.io/github/v/release/VigneshJagannadhan/dev-workflow-skills)](https://github.com/VigneshJagannadhan/dev-workflow-skills/releases/latest)
+[![license](https://img.shields.io/github/license/VigneshJagannadhan/dev-workflow-skills)](LICENSE)
 
-Three focused, agent-neutral skills for everyday git work, with safety checks that do not depend on the agent behaving well:
+Agent-neutral skills for everyday development work, with safety checks that do not depend on the agent behaving well:
 
 | Skill | What it does | Say something like |
 |---|---|---|
@@ -23,15 +23,15 @@ The skills follow the open [Agent Skills](https://agentskills.io/specification) 
 In an agent session:
 
 ```
-/plugin marketplace add VigneshJagannadhan/git-workflow-skills
-/plugin install git-workflow@vk-git-skills
+/plugin marketplace add VigneshJagannadhan/dev-workflow-skills
+/plugin install dev-workflow@vk-dev-skills
 ```
 
 Or from a terminal:
 
 ```
-claude plugin marketplace add VigneshJagannadhan/git-workflow-skills
-claude plugin install git-workflow@vk-git-skills
+claude plugin marketplace add VigneshJagannadhan/dev-workflow-skills
+claude plugin install dev-workflow@vk-dev-skills
 ```
 
 ### Any other agent
@@ -39,7 +39,7 @@ claude plugin install git-workflow@vk-git-skills
 Copy the skill folders into the skills directory your agent reads (see its documentation):
 
 ```
-cp -R plugins/git-workflow/skills/* <your-agent-skills-dir>/
+cp -R plugins/dev-workflow/skills/* <your-agent-skills-dir>/
 ```
 
 Each skill folder is self-contained (its scripts are copied in), so you can install just one.
@@ -51,15 +51,28 @@ Each skill folder is self-contained (its scripts are copied in), so you can inst
 
 Missing optional tools are reported and skipped. Without git, `pr-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
 
+## Upgrading from git-workflow
+
+Before 0.3.0 this project was called `git-workflow-skills`, with the plugin `git-workflow@vk-git-skills`. To move to the new name:
+
+```
+claude plugin uninstall git-workflow
+claude plugin marketplace remove vk-git-skills
+claude plugin marketplace add VigneshJagannadhan/dev-workflow-skills
+claude plugin install dev-workflow@vk-dev-skills
+```
+
+Your saved preferences keep working. The skills still read `~/.config/git-workflow-skills/config.json` and `.git-workflow.json` when the new files do not exist, and the next preference you save moves them to the new names. Delete the old files afterwards. If a project's old `.git-workflow.json` is committed to the repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are not copied, for the same reason they are ignored on load.
+
 ## Configuration
 
 Preferences live outside this repository:
 
-- User: `~/.config/git-workflow-skills/config.json` (or `$XDG_CONFIG_HOME/git-workflow-skills/config.json`)
-- Project: `.git-workflow.json` in the repository root. Project values override user values. The skills never stage or commit it, but keep git from tracking it:
+- User: `~/.config/dev-workflow-skills/config.json` (or `$XDG_CONFIG_HOME/dev-workflow-skills/config.json`)
+- Project: `.dev-workflow.json` in the repository root. Project values override user values. The skills never stage or commit it, but keep git from tracking it:
   - Shared or team repository: add it to `.git/info/exclude`, which ignores it on your machine only and leaves the team's `.gitignore` untouched:
     ```
-    echo ".git-workflow.json" >> .git/info/exclude
+    echo ".dev-workflow.json" >> .git/info/exclude
     ```
   - Your own repository: adding it to `.gitignore` is fine.
 
@@ -75,7 +88,7 @@ Skills cannot remember anything between runs, so they read these files at the st
 | `confirmedRemotes` | list of URLs | `[]` | Remotes you approved for pushing without confirmation. Written by `open-pr`. |
 | `offerHook` | bool | `true` | Whether `commit` may offer to install the commit-msg hook. |
 
-Example `.git-workflow.json`:
+Example `.dev-workflow.json`:
 
 ```json
 {
@@ -85,7 +98,7 @@ Example `.git-workflow.json`:
 }
 ```
 
-If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are ignored, so a cloned repository cannot switch off your confirmations.
+If `.dev-workflow.json` is committed to a repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are ignored, so a cloned repository cannot switch off your confirmations.
 
 ## Safety model
 
@@ -100,7 +113,7 @@ If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 
 **Secret scan.** `commit` blocks `.env` files, private keys, credentials files, common token formats, and binaries over 5 MiB, unless you explicitly accept a specific finding. Excerpts are redacted.
 
-**No attribution.** Commits use your git identity as configured; the skills never set author or committer and add no trailers except a ticket reference. Some agents add AI attribution (co-author trailers, "Generated with" lines) by default. The `validate_message.py` script rejects these in commit messages and PR text, and the optional `commit-msg` hook (`plugins/git-workflow/skills/commit/assets/commit-msg`) enforces the same check in git itself, which is the deterministic safeguard. The hook is installed only into the current repository's `.git/hooks`, only after you agree. It never touches global git config or `core.hooksPath`.
+**No attribution.** Commits use your git identity as configured; the skills never set author or committer and add no trailers except a ticket reference. Some agents add AI attribution (co-author trailers, "Generated with" lines) by default. The `validate_message.py` script rejects these in commit messages and PR text, and the optional `commit-msg` hook (`plugins/dev-workflow/skills/commit/assets/commit-msg`) enforces the same check in git itself, which is the deterministic safeguard. The hook is installed only into the current repository's `.git/hooks`, only after you agree. It never touches global git config or `core.hooksPath`.
 
 ## Limitations
 
@@ -113,11 +126,11 @@ If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 ## Uninstall
 
 ```
-claude plugin uninstall git-workflow
-claude plugin marketplace remove vk-git-skills
+claude plugin uninstall dev-workflow
+claude plugin marketplace remove vk-dev-skills
 ```
 
-For other agents, delete the copied skill folders. Then remove any files the skills created, if you no longer want them: `~/.config/git-workflow-skills/`, `.git-workflow.json` in your projects, and `.git/hooks/commit-msg` where you installed the hook (a `commit-msg.bak.*` backup exists if it replaced an earlier hook).
+For other agents, delete the copied skill folders. Then remove any files the skills created, if you no longer want them: `~/.config/dev-workflow-skills/`, `.dev-workflow.json` in your projects (and the old `~/.config/git-workflow-skills/` and `.git-workflow.json` from earlier versions), and `.git/hooks/commit-msg` where you installed the hook (a `commit-msg.bak.*` backup exists if it replaced an earlier hook).
 
 ## Contributing and security
 

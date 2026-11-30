@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
+.dev-workflow.json
 .git-workflow.json
 .DS_Store
