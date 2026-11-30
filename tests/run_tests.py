@@ -21,7 +21,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 SKILLS = os.path.join(ROOT, "plugins", "git-workflow", "skills")
 COMMIT = os.path.join(SKILLS, "commit")
 OPEN_PR = os.path.join(SKILLS, "open-pr")
-REVIEW = os.path.join(SKILLS, "code-review")
+REVIEW = os.path.join(SKILLS, "pr-review")
 HOOK = os.path.join(COMMIT, "assets", "commit-msg")
 CASES = os.path.join(ROOT, "tests", "fixtures", "attribution-cases.txt")
 

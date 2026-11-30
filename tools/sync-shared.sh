@@ -27,10 +27,10 @@ skills="$root/plugins/git-workflow/skills"
 
 # script:skill,skill,...
 MAP="
-load_config.py:code-review,commit,open-pr
+load_config.py:pr-review,commit,open-pr
 save_config.py:commit,open-pr
-detect_host.py:code-review,open-pr
-scan_secrets.py:code-review,commit,open-pr
+detect_host.py:pr-review,open-pr
+scan_secrets.py:pr-review,commit,open-pr
 validate_message.py:commit,open-pr
 detect_ticket.py:commit,open-pr
 "

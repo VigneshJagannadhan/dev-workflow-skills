@@ -8,7 +8,7 @@ Three focused, agent-neutral skills for everyday git work, with safety checks th
 
 | Skill | What it does | Say something like |
 |---|---|---|
-| `code-review` | Reviews code, diffs, or PRs/MRs; prioritized findings with suggested changes; security pass; optional gitleaks/semgrep | "review this PR", "review my changes" |
+| `pr-review` | Reviews code, diffs, or PRs/MRs; prioritized findings with suggested changes; security pass; optional gitleaks/semgrep | "review this PR", "review my changes" |
 | `commit` | Scans staged changes for secrets, writes a Conventional Commits message, commits after confirmation | "commit my changes" |
 | `open-pr` | Pre-flight checks, push after confirmation, opens a GitHub PR or GitLab MR with a clear description | "open a pull request" |
 
@@ -49,7 +49,7 @@ Each skill folder is self-contained (its scripts are copied in), so you can inst
 - `git` and Python 3.9+ (standard library only; nothing is installed)
 - Optional: `gh` (GitHub), `glab` (GitLab), `gitleaks`, `semgrep`
 
-Missing optional tools are reported and skipped. Without git, `code-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
+Missing optional tools are reported and skipped. Without git, `pr-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
 
 ## Configuration
 
@@ -96,7 +96,7 @@ If `.git-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 - never push if the secret scan finds blocking issues in any commit being pushed (each commit is scanned, so a secret added and later removed still blocks)
 - never push to a remote you have not confirmed
 
-**Untrusted input.** PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `code-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
+**Untrusted input.** PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `pr-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
 
 **Secret scan.** `commit` blocks `.env` files, private keys, credentials files, common token formats, and binaries over 5 MiB, unless you explicitly accept a specific finding. Excerpts are redacted.
 

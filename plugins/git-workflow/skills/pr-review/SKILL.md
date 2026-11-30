@@ -1,5 +1,5 @@
 ---
-name: code-review
+name: pr-review
 description: Reviews code, diffs, or pull/merge requests and suggests concrete fixes, including a security pass. Use for "review this PR", "review my changes", or "check this diff for bugs or security issues".
 license: MIT
 compatibility: Works on pasted code with no tools. Local review needs git and Python 3.9+. Optional gh, glab, gitleaks, semgrep.
@@ -7,7 +7,7 @@ metadata:
   version: "0.1.1" # x-release-please-version
 ---
 
-# Code review
+# PR review
 
 Reviews code or a diff and reports prioritized, concrete findings: correctness, security, maintainability, tests.
 

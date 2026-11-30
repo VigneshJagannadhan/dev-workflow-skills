@@ -14,7 +14,7 @@
         },
         {
           "type": "generic",
-          "path": "plugins/git-workflow/skills/code-review/SKILL.md"
+          "path": "plugins/git-workflow/skills/pr-review/SKILL.md"
         },
         {
           "type": "generic",

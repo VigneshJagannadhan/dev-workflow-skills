@@ -2,7 +2,7 @@
 
 Agent-neutral git workflow skills:
 
-- `code-review`: reviews code, diffs, and pull/merge requests with prioritized findings, suggested changes, and a security pass. Read-only unless you confirm posting.
+- `pr-review`: reviews code, diffs, and pull/merge requests with prioritized findings, suggested changes, and a security pass. Read-only unless you confirm posting.
 - `commit`: scans staged changes for secrets and writes a Conventional Commits message, then commits after you confirm.
 - `open-pr`: runs pre-flight checks, pushes after confirmation, and opens a GitHub PR or GitLab MR with a clear description and ticket reference.
 
