@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Before 1.0.0, the public API may change in any minor release.
 
+## [0.2.0](https://github.com/VigneshJagannadhan/git-workflow-skills/compare/v0.1.1...v0.2.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* the code-review skill is now pr-review. Invoke it as /git-workflow:pr-review.
+
+### Features
+
+* review skill conflicts with the built-in code-review skill ([c13b189](https://github.com/VigneshJagannadhan/git-workflow-skills/commit/c13b189a7c6642c2066e6f97f9fd45d03e2792e5))
+
 ## [0.1.1](https://github.com/VigneshJagannadhan/git-workflow-skills/compare/v0.1.0...v0.1.1) (2026-11-29)
 
 
