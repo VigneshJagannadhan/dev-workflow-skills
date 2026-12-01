@@ -550,6 +550,7 @@ class TestSetupStatus(Base):
         code, data, _ = self.status(repo)
         self.assertEqual(code, 0)
         self.assertTrue(data["needsSetup"])
+        self.assertEqual(data["nextAction"], "ask-and-wait")
         self.assertEqual(data["missing"], ["branchFormat", "baseBranch", "commitAfterFix"])
         bases = data["suggestions"]["baseBranch"]
         self.assertEqual(bases[0], {"name": "main", "source": "remote-default"})
@@ -567,6 +568,7 @@ class TestSetupStatus(Base):
         self.assertEqual(code, 0)
         data = self.status(repo)[1]
         self.assertFalse(data["needsSetup"])
+        self.assertEqual(data["nextAction"], "continue")
         self.assertTrue(data["current"]["askBaseBranch"])
         data = self.status(repo, "--all")[1]
         self.assertEqual(len(data["missing"]), 3)
