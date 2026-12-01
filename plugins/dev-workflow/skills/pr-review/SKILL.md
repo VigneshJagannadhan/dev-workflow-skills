@@ -31,11 +31,26 @@ Pick one from the request; ask if unclear:
 | Pasted code or diff | Use it as given. No tools needed. |
 | Uncommitted changes | `git diff` (and `git diff --staged`) |
 | Staged changes | `git diff --staged` |
-| Current branch vs base | `git diff <base>...HEAD`; base from `baseBranch` in `python3 scripts/load_config.py`, else `main`/`master` |
+| Current branch vs base | `git diff <baseRef>...HEAD`, with `<baseRef>` from "Base branch" below |
 | Files or a directory | Read the files |
 | PR/MR number or URL | Step 2 |
 
 Without git or Python, say so and review pasted code or diffs only.
+
+#### Base branch
+
+For "current branch vs base", use the first that applies:
+
+1. The user named a base: use it.
+2. The current branch has an open PR/MR: its target (`gh pr view --json baseRefName`, or `glab mr view` for GitLab).
+3. `baseBranch` from `python3 scripts/load_config.py`.
+4. The remote's default branch: `git symbolic-ref --short refs/remotes/<remote>/HEAD`.
+5. `main` or `master`, whichever exists on the remote (or locally, without a remote).
+6. None of these exist: ask which branch to compare against. Do not guess.
+
+The remote is `origin` if it exists, else the only remote. With a remote, run `git fetch --quiet <remote> <base>` (it only updates remote-tracking refs) and use `<baseRef>` = `<remote>/<base>`, so a stale local copy of the base does not add or hide commits. If the fetch fails or there is no remote, use the local `<base>` and say so under "Not checked".
+
+Tell the user the base and where it came from in one line (e.g. "Comparing against `origin/develop` (open PR target)") before reviewing.
 
 ### 2. Fetch a PR/MR (read-only)
 
@@ -64,7 +79,7 @@ Report only real issues, with evidence from the code. Do not pad the review with
 
 Run what applies; never fail because a tool is missing:
 
-- Diff target: `python3 scripts/scan_secrets.py --diff-file <diff>`, or `--staged`, or `--range <base>..HEAD`.
+- Diff target: `python3 scripts/scan_secrets.py --diff-file <diff>`, or `--staged`, or `--range <baseRef>..HEAD`.
 - Local files, directory, or local branch: also run `python3 scripts/run_scanners.py --path <dir>`. It runs gitleaks and semgrep only if installed, and semgrep only with local rules. Report each tool's `skipped` or `error` reason under "Not checked".
 - Pasted diffs and PR/MR diffs have no local files, so gitleaks and semgrep do not apply; list them under "Not checked".
 
