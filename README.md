@@ -84,7 +84,7 @@ Skills cannot remember anything between runs, so they read these files at the st
 | `confirmBeforePush` | bool | `true` | Ask before pushing. You are asked once whether to turn this off, for this project or all projects. |
 | `ticketPattern` | regex or `null` | `null` | Python `re` pattern for ticket IDs (group 1 is used if present). `null` = auto-detect, `""` = project does not use tickets. |
 | `ticketRequired` | bool | `false` | Refuse to commit without a ticket reference. |
-| `baseBranch` | string or `null` | `null` | PR/MR target, and the reference branch `investigate-bug` pulls and branches fixes off. `null` = the remote's default branch. |
+| `baseBranch` | string or `null` | `null` | PR/MR target, the reference branch `investigate-bug` pulls and branches fixes off, and what `pr-review` compares the current branch against when it has no open PR/MR. `null` = the remote's default branch. |
 | `protectedBranches` | list of globs | `["main", "master", "develop", "release/*"]` | Branches that are never pushed to. The base branch is always protected too. |
 | `confirmedRemotes` | list of URLs | `[]` | Remotes you approved for pushing without confirmation. Written by `open-pr`. |
 | `offerHook` | bool | `true` | Whether `commit` may offer to install the commit-msg hook. |
