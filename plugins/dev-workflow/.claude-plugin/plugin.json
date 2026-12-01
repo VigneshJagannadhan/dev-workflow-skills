@@ -1,6 +1,6 @@
 {
   "name": "dev-workflow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Investigate bugs to the root cause and fix them, review code and PRs, create Conventional Commits with a secret scan, and open PRs/MRs with hard safety stops.",
   "author": {
     "name": "Vignesh Jagannadhan",
