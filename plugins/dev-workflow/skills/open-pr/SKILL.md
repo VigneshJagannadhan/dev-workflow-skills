@@ -4,7 +4,7 @@ description: Pushes the current branch after confirmation and opens a GitHub PR 
 license: MIT
 compatibility: Requires git and Python 3.9+. Optional gh (GitHub) or glab (GitLab); other hosts get a compare URL.
 metadata:
-  version: "0.3.1" # x-release-please-version
+  version: "0.3.2" # x-release-please-version
 ---
 
 # Open PR
