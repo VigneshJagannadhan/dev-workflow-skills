@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Before 1.0.0, the public API may change in any minor release.
 
+## [0.3.0](https://github.com/VigneshJagannadhan/dev-workflow-skills/compare/v0.2.0...v0.3.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* investigate-bug now switches to and fast-forwards the reference branch before investigating, and can commit fixes itself (commitAfterFix: ask by default, auto, or off). commitAfterFix cannot be set by a committed .dev-workflow.json.
+* the plugin is now dev-workflow in the vk-dev-skills marketplace (was git-workflow@vk-git-skills); reinstall to upgrade. Config files are now .dev-workflow.json and ~/.config/dev-workflow-skills/config.json. The old names are still read and move to the new names on the next save.
+
+### Features
+
+* bug fixes start from stale code and are left uncommitted ([2836f70](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/2836f7065f600e293979c542c03df9dd1f70ae0f))
+* no way to investigate and fix a reported bug ([8eae410](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/8eae41018f146ef4d7f6944c7ca5b680bfb16335))
+* plugin name does not fit work beyond git ([8a3ad14](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/8a3ad14ed73444895e537e308fa62a4bb4d23b75))
+
 ## [0.2.0](https://github.com/VigneshJagannadhan/git-workflow-skills/compare/v0.1.1...v0.2.0) (2026-11-30)
 
 
