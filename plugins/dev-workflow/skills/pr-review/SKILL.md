@@ -4,7 +4,7 @@ description: Reviews code, diffs, or pull/merge requests and suggests concrete f
 license: MIT
 compatibility: Works on pasted code with no tools. Local review needs git and Python 3.9+. Optional gh, glab, gitleaks, semgrep.
 metadata:
-  version: "0.3.0" # x-release-please-version
+  version: "0.3.1" # x-release-please-version
 ---
 
 # PR review
