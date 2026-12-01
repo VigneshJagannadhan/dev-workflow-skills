@@ -94,3 +94,4 @@ The workflow uses a repository secret named `RELEASE_TOKEN`: a fine-grained pers
 
 - Keep pull requests small and focused on one change.
 - Describe what changed and how you tested it.
+- Pull requests are squash-merged. The PR title becomes the commit message on `main` and drives the release, so it must be a Conventional Commit (e.g. `fix: review compares against the wrong base branch`).
