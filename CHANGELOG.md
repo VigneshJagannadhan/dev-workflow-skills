@@ -12,7 +12,6 @@ Before 1.0.0, the public API may change in any minor release.
 
 ### Bug Fixes
 
-* review compares against the wrong base branch ([49c5a43](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/49c5a43fc0f35e6e8bc5629dba0b5bf2ce7f1d44))
 * review compares against the wrong base branch ([002a419](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/002a419e4d6e2e2ca4383a1a66c6b11d890d6fb8))
 
 ## [0.3.0](https://github.com/VigneshJagannadhan/dev-workflow-skills/compare/v0.2.0...v0.3.0) (2026-12-01)
