@@ -12,7 +12,6 @@ Before 1.0.0, the public API may change in any minor release.
 
 ### Bug Fixes
 
-* investigate-bug skips first-run setup questions ([9b82e79](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/9b82e797f70eade4124f04423570adc5362a9189))
 * investigate-bug skips first-run setup questions ([d95bc47](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/d95bc47fa1aa7ec0368d39b785d27c5613011625))
 
 ## [0.3.1](https://github.com/VigneshJagannadhan/dev-workflow-skills/compare/v0.3.0...v0.3.1) (2026-12-01)
