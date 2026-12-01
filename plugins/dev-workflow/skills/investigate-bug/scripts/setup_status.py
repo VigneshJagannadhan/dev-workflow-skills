@@ -11,7 +11,9 @@ when the saved value equals the default. Suggestions come from the repository
 (remote default branch, common base branch names that exist, recent branch
 names) and never from the network.
 
-Output fields: needsSetup, missing, current, saveScope, suggestions, recentBranches, remote, notes.
+Output fields: needsSetup, nextAction, missing, current, saveScope, suggestions, recentBranches, remote, notes.
+nextAction is "ask-and-wait" when setup is needed (ask the user, then stop until
+the answers are saved) and "continue" otherwise.
 Exit codes: 0 ok, 2 usage or environment error.
 """
 from __future__ import annotations
@@ -133,6 +135,7 @@ def main(argv=None):
                 .replace("{slug}", SAMPLE_SLUG), "note": note} for fmt, note in BRANCH_FORMATS]
     result = {
         "needsSetup": bool(missing),
+        "nextAction": "ask-and-wait" if missing else "continue",
         "missing": missing,
         "current": {k: config[k] for k in ("branchFormat", "baseBranch", "askBaseBranch", "commitAfterFix")},
         "saveScope": save_scope,
