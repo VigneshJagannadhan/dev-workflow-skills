@@ -4,7 +4,7 @@ description: 'Investigates a bug report, finds the root cause with evidence, off
 license: MIT
 compatibility: Works on a pasted report and code with no tools. Repository work needs git and Python 3.9+. Optional gh or glab to find open PRs/MRs.
 metadata:
-  version: "0.3.0" # x-release-please-version
+  version: "0.3.1" # x-release-please-version
 ---
 
 # Investigate bug
