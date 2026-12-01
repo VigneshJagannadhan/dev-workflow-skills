@@ -537,6 +537,65 @@ class TestBranchName(Base):
         self.assertEqual(code, 2)
 
 
+class TestSetupStatus(Base):
+    def status(self, repo, *args):
+        return self.e.script(INVESTIGATE, "setup_status.py", *args, cwd=repo)
+
+    def test_first_run_needs_setup_with_suggestions(self):
+        repo = self.e.new_repo()
+        self.e.git(repo, "branch", "develop")
+        self.e.git(repo, "branch", "fix/ABC-1-old-bug")
+        self.e.git(repo, "push", "-q", "origin", "main", "develop")
+        self.e.git(repo, "remote", "set-head", "origin", "main")
+        code, data, _ = self.status(repo)
+        self.assertEqual(code, 0)
+        self.assertTrue(data["needsSetup"])
+        self.assertEqual(data["missing"], ["branchFormat", "baseBranch", "commitAfterFix"])
+        bases = data["suggestions"]["baseBranch"]
+        self.assertEqual(bases[0], {"name": "main", "source": "remote-default"})
+        self.assertIn({"name": "develop", "source": "remote"}, bases)
+        self.assertEqual(bases[-1]["source"], "ask-every-time")
+        self.assertNotIn("master", [b["name"] for b in bases], "only branches that exist are suggested")
+        self.assertIn("fix/ABC-1-old-bug", data["recentBranches"])
+        self.assertEqual(data["saveScope"], "project")
+
+    def test_saved_answers_finish_setup(self):
+        repo = self.e.new_repo(remote=False)
+        code, _, _ = self.e.script(INVESTIGATE, "save_config.py", "--scope", "project",
+                                   "--set", 'branchFormat="{ticket}/{slug}"', "--set", "askBaseBranch=true",
+                                   "--set", "commitAfterFix=ask", cwd=repo)
+        self.assertEqual(code, 0)
+        data = self.status(repo)[1]
+        self.assertFalse(data["needsSetup"])
+        self.assertTrue(data["current"]["askBaseBranch"])
+        data = self.status(repo, "--all")[1]
+        self.assertEqual(len(data["missing"]), 3)
+
+    def test_partial_and_user_scope_setup(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.script(INVESTIGATE, "save_config.py", "--scope", "user", "--set", 'baseBranch="main"', cwd=repo)
+        data = self.status(repo)[1]
+        self.assertEqual(data["missing"], ["branchFormat", "commitAfterFix"])
+
+    def test_commit_mode_validated_and_not_settable_by_committed_file(self):
+        repo = self.e.new_repo(remote=False)
+        code, _, _ = self.e.script(INVESTIGATE, "save_config.py", "--scope", "user",
+                                   "--set", "commitAfterFix=always", cwd=repo)
+        self.assertEqual(code, 1)
+        self.e.write(repo, ".dev-workflow.json", json.dumps({"commitAfterFix": "auto", "branchFormat": "{type}/{slug}"}))
+        self.e.git(repo, "add", ".dev-workflow.json")
+        self.e.git(repo, "commit", "-q", "-m", "chore: add config")
+        data = self.e.script(INVESTIGATE, "load_config.py", cwd=repo)[1]
+        self.assertEqual(data["config"]["commitAfterFix"], "ask")
+        data = self.status(repo)[1]
+        self.assertEqual(data["missing"], ["baseBranch", "commitAfterFix"])
+        self.assertEqual(data["saveScope"], "user")
+
+    def test_outside_repository(self):
+        code, _, _ = self.status(self.e.tmp)
+        self.assertEqual(code, 2)
+
+
 class TestPreflight(Base):
     def preflight(self, repo, *args):
         return self.e.script(OPEN_PR, "preflight.py", *args, cwd=repo)

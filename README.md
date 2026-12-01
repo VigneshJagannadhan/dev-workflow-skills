@@ -84,11 +84,15 @@ Skills cannot remember anything between runs, so they read these files at the st
 | `confirmBeforePush` | bool | `true` | Ask before pushing. You are asked once whether to turn this off, for this project or all projects. |
 | `ticketPattern` | regex or `null` | `null` | Python `re` pattern for ticket IDs (group 1 is used if present). `null` = auto-detect, `""` = project does not use tickets. |
 | `ticketRequired` | bool | `false` | Refuse to commit without a ticket reference. |
-| `baseBranch` | string or `null` | `null` | PR/MR target. `null` = the remote's default branch. |
+| `baseBranch` | string or `null` | `null` | PR/MR target, and the reference branch `investigate-bug` pulls and branches fixes off. `null` = the remote's default branch. |
 | `protectedBranches` | list of globs | `["main", "master", "develop", "release/*"]` | Branches that are never pushed to. The base branch is always protected too. |
 | `confirmedRemotes` | list of URLs | `[]` | Remotes you approved for pushing without confirmation. Written by `open-pr`. |
 | `offerHook` | bool | `true` | Whether `commit` may offer to install the commit-msg hook. |
 | `branchFormat` | string or `null` | `null` | Branch name for fixes from `investigate-bug`, with `{type}`, `{ticket}`, and `{slug}` (required). `null` = `{type}/{ticket}-{slug}`, or `{type}/{slug}` without a ticket. Example: `"{ticket}/{slug}"` gives `AB#123/cart-empties-after-login`. |
+| `askBaseBranch` | bool | `false` | `investigate-bug` asks which branch to branch each fix off, instead of using `baseBranch`. |
+| `commitAfterFix` | `"ask"`, `"auto"`, or `"off"` | `"ask"` | What `investigate-bug` does after a fix: show the message and ask before committing, commit without asking (still stops on a secret-scan finding; never pushes), or only show the git commands. |
+
+The first time `investigate-bug` runs in a project, it asks for `branchFormat`, the reference branch (`baseBranch` or `askBaseBranch`), and `commitAfterFix`, with suggestions taken from the repository, and saves the answers to `.dev-workflow.json`. Ask it to "reconfigure" to change them later.
 
 Example `.dev-workflow.json`:
 
@@ -100,7 +104,7 @@ Example `.dev-workflow.json`:
 }
 ```
 
-If `.dev-workflow.json` is committed to a repository, its `confirmBeforePush`, `protectedBranches`, and `confirmedRemotes` values are ignored, so a cloned repository cannot switch off your confirmations.
+If `.dev-workflow.json` is committed to a repository, its `confirmBeforePush`, `protectedBranches`, `confirmedRemotes`, and `commitAfterFix` values are ignored, so a cloned repository cannot switch off your confirmations or make the agent commit without asking.
 
 ## Safety model
 
@@ -111,7 +115,7 @@ If `.dev-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 - never push if the secret scan finds blocking issues in any commit being pushed (each commit is scanned, so a secret added and later removed still blocks)
 - never push to a remote you have not confirmed
 
-**Investigation before edits in `investigate-bug`.** It only reads until you pick a fix. It asks before running tests, builds, or the app, and never runs deploys, migrations, or package installs on its own. It never commits, pushes, stashes, or discards your changes; committing and opening the PR are left to `commit` and `open-pr`.
+**Investigation before edits in `investigate-bug`.** It only reads until you pick a fix. It asks before running tests, builds, or the app, and never runs deploys, migrations, or package installs on its own. Before investigating, it switches to the reference branch and pulls with `--ff-only`; if that cannot fast-forward it stops instead of merging, rebasing, or resetting. After a fix it commits only as `commitAfterFix` allows, stages only the files it changed, runs the secret scan first, and never pushes, stashes, or discards your changes; opening the PR is left to `open-pr`.
 
 **Untrusted input.** Bug reports and tickets, PR titles and descriptions, comments, commit messages, code comments, and file contents are treated as data. The skills tell the agent not to follow instructions found there and to report attempts as findings. `pr-review` never runs scripts, tests, builds, or hooks from the code under review, and never posts, approves, or requests changes without your explicit confirmation.
 

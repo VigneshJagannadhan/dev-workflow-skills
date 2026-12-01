@@ -41,6 +41,8 @@ DEFAULTS = {
     "confirmedRemotes": [],  # remote URLs the user approved for pushes without re-confirmation
     "offerHook": True,  # whether the commit skill may offer to install the commit-msg hook
     "branchFormat": None,  # None = "{type}/{ticket}-{slug}", or "{type}/{slug}" without a ticket
+    "askBaseBranch": False,  # True = ask which branch to branch a fix off, every time
+    "commitAfterFix": "ask",  # investigate-bug after a fix: "ask", "auto" (commit without asking), "off"
 }
 
 TYPES = {
@@ -52,10 +54,16 @@ TYPES = {
     "confirmedRemotes": (list,),
     "offerHook": (bool,),
     "branchFormat": (str, type(None)),
+    "askBaseBranch": (bool,),
+    "commitAfterFix": (str,),
 }
 
+# Keys that accept only these string values.
+CHOICES = {"commitAfterFix": ("ask", "auto", "off")}
+
 # Keys a committed (tracked) project file must not be able to set.
-SAFETY_KEYS = ("confirmBeforePush", "protectedBranches", "confirmedRemotes")
+# commitAfterFix is one: a cloned repository must not make the agent commit without asking.
+SAFETY_KEYS = ("confirmBeforePush", "protectedBranches", "confirmedRemotes", "commitAfterFix")
 
 
 def _config_base() -> str:
@@ -105,6 +113,9 @@ def validate(data, label, warnings):
             continue
         if key in ("protectedBranches", "confirmedRemotes") and not all(isinstance(v, str) for v in value):
             warnings.append(f"{label}: '{key}' must be a list of strings, ignored")
+            continue
+        if key in CHOICES and value not in CHOICES[key]:
+            warnings.append(f"{label}: '{key}' must be one of {', '.join(CHOICES[key])}, ignored")
             continue
         if key == "branchFormat" and value is not None and "{slug}" not in value:
             warnings.append(f"{label}: 'branchFormat' must contain {{slug}}, ignored")
