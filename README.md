@@ -12,6 +12,7 @@ Agent-neutral skills that take a bug from report to pull request: find the root 
 | `pr-review` | Reviews code, diffs, or PRs/MRs; prioritized findings with suggested changes; security pass; optional gitleaks/semgrep | "review this PR", "review my changes" |
 | `commit` | Scans staged changes for secrets, writes a Conventional Commits message, commits after confirmation | "commit my changes" |
 | `open-pr` | Pre-flight checks, push after confirmation, opens a GitHub PR or GitLab MR with a clear description | "open a pull request" |
+| `configure` | Shows every setting with its value and where it comes from (default, user, or project), then changes, resets, or moves it | "show my dev-workflow config", "change the branch format", "stop asking before push" |
 
 ## Compatibility
 
@@ -79,6 +80,8 @@ Preferences live outside this repository:
 
 Skills cannot remember anything between runs, so they read these files at the start of each run and write them only when you agree to save a preference.
 
+To see or change any of these settings later, use the `configure` skill (e.g. "show my dev-workflow config" or "change the branch format"). It shows each value and which file it comes from, suggests values taken from the repository, and saves to the right file. Editing the JSON files by hand works too.
+
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `confirmBeforePush` | bool | `true` | Ask before pushing. You are asked once whether to turn this off, for this project or all projects. |
@@ -92,7 +95,7 @@ Skills cannot remember anything between runs, so they read these files at the st
 | `askBaseBranch` | bool | `false` | `investigate-bug` asks which branch to branch each fix off, instead of using `baseBranch`. |
 | `commitAfterFix` | `"ask"`, `"auto"`, or `"off"` | `"ask"` | What `investigate-bug` does after a fix: show the message and ask before committing, commit without asking (still stops on a secret-scan finding; never pushes), or only show the git commands. |
 
-The first time `investigate-bug` runs in a project, it asks for `branchFormat`, the reference branch (`baseBranch` or `askBaseBranch`), and `commitAfterFix`, with suggestions taken from the repository, and saves the answers to `.dev-workflow.json`. Ask it to "reconfigure" to change them later.
+The first time `investigate-bug` runs in a project, it asks for `branchFormat`, the reference branch (`baseBranch` or `askBaseBranch`), and `commitAfterFix`, with suggestions taken from the repository, and saves the answers to `.dev-workflow.json`. Change them later with the `configure` skill, or ask `investigate-bug` to "reconfigure".
 
 Example `.dev-workflow.json`:
 

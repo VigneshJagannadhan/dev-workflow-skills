@@ -23,6 +23,7 @@ COMMIT = os.path.join(SKILLS, "commit")
 OPEN_PR = os.path.join(SKILLS, "open-pr")
 REVIEW = os.path.join(SKILLS, "pr-review")
 INVESTIGATE = os.path.join(SKILLS, "investigate-bug")
+CONFIGURE = os.path.join(SKILLS, "configure")
 HOOK = os.path.join(COMMIT, "assets", "commit-msg")
 CASES = os.path.join(ROOT, "tests", "fixtures", "attribution-cases.txt")
 
@@ -669,6 +670,69 @@ class TestPreflight(Base):
         self.e.git(repo, "remote", "set-url", "origin", os.path.join(self.e.tmp, "elsewhere.git"))
         data = self.preflight(repo)[1]
         self.assertTrue(data["confirmationRequired"], "an unconfirmed remote must require confirmation")
+
+
+class TestShowConfig(Base):
+    def show(self, cwd, *args):
+        return self.e.script(CONFIGURE, "show_config.py", *args, cwd=cwd)
+
+    def test_every_key_described_with_source(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.script(CONFIGURE, "save_config.py", "--scope", "user", "--set", "ticketRequired=true", cwd=repo)
+        self.e.script(CONFIGURE, "save_config.py", "--scope", "project", "--set", 'baseBranch="develop"', cwd=repo)
+        code, data, _ = self.show(repo)
+        self.assertEqual(code, 0)
+        defaults = self.e.script(CONFIGURE, "load_config.py", cwd=repo)[1]["config"]
+        rows = {r["key"]: r for r in data["settings"]}
+        self.assertEqual(set(rows), set(defaults), "every config key must be listed")
+        for row in data["settings"]:
+            self.assertTrue(row["description"], f"{row['key']} needs a description")
+            self.assertTrue(row["usedBy"], f"{row['key']} needs usedBy")
+        self.assertEqual((rows["ticketRequired"]["value"], rows["ticketRequired"]["source"]), (True, "user"))
+        self.assertEqual((rows["baseBranch"]["value"], rows["baseBranch"]["source"]), ("develop", "project"))
+        self.assertEqual(rows["offerHook"]["source"], "default")
+        self.assertTrue(rows["confirmBeforePush"]["safety"])
+        self.assertTrue(rows["confirmBeforePush"]["projectScopeAllowed"])
+        self.assertTrue(data["files"]["userExists"] and data["files"]["projectExists"])
+        self.assertEqual(data["defaultScope"], "project")
+
+    def test_committed_project_file_routes_safety_keys_to_user(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.write(repo, ".dev-workflow.json", json.dumps({"ticketRequired": True}))
+        self.e.git(repo, "add", ".dev-workflow.json")
+        self.e.git(repo, "commit", "-q", "-m", "chore: add config")
+        data = self.show(repo)[1]
+        rows = {r["key"]: r for r in data["settings"]}
+        self.assertEqual(data["defaultScope"], "user")
+        self.assertFalse(rows["commitAfterFix"]["projectScopeAllowed"])
+        self.assertFalse(rows["confirmBeforePush"]["projectScopeAllowed"])
+        self.assertTrue(rows["branchFormat"]["projectScopeAllowed"])
+
+    def test_outside_repository_is_user_only(self):
+        code, data, _ = self.show(self.e.tmp)
+        self.assertEqual(code, 0)
+        self.assertFalse(data["inRepository"])
+        self.assertEqual(data["defaultScope"], "user")
+        self.assertFalse(any(r["projectScopeAllowed"] for r in data["settings"]))
+
+    def test_key_filter_and_unknown_key(self):
+        repo = self.e.new_repo(remote=False)
+        data = self.show(repo, "--key", "branchFormat", "--key", "commitAfterFix")[1]
+        self.assertEqual([r["key"] for r in data["settings"]], ["branchFormat", "commitAfterFix"])
+        code, _, _ = self.show(repo, "--key", "nope")
+        self.assertEqual(code, 2)
+
+    def test_invalid_config_file(self):
+        repo = self.e.new_repo(remote=False)
+        self.e.write(repo, ".dev-workflow.json", "{not json")
+        code, _, _ = self.show(repo)
+        self.assertEqual(code, 2)
+
+    def test_suggestions_available_in_configure(self):
+        repo = self.e.new_repo(remote=False)
+        code, data, _ = self.e.script(CONFIGURE, "setup_status.py", "--all", cwd=repo)
+        self.assertEqual(code, 0)
+        self.assertTrue(data["suggestions"]["branchFormat"])
 
 
 class TestScanners(Base):

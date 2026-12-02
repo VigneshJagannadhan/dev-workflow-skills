@@ -27,6 +27,10 @@
         {
           "type": "generic",
           "path": "plugins/dev-workflow/skills/open-pr/SKILL.md"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/dev-workflow/skills/configure/SKILL.md"
         }
       ]
     }

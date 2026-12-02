@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Report whether investigate-bug still needs its first-run setup, with suggestions.
 
+The configure skill runs it with --all to get the same suggestions when a
+user changes these settings later.
+
 Setup covers three preferences:
   branchFormat    how fix branches are named
   baseBranch      the reference branch fixes branch off (or askBaseBranch to ask each time)
