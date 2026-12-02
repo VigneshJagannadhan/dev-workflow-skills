@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Before 1.0.0, the public API may change in any minor release.
 
+## [0.4.0](https://github.com/VigneshJagannadhan/dev-workflow-skills/compare/v0.3.2...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* let devs view and change saved workflow settings ([#11](https://github.com/VigneshJagannadhan/dev-workflow-skills/issues/11)) ([df7fb9f](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/df7fb9f38d4197b7dc096f65de39a4b1544cb45f))
+
 ## [0.3.2](https://github.com/VigneshJagannadhan/dev-workflow-skills/compare/v0.3.1...v0.3.2) (2026-12-01)
 
 

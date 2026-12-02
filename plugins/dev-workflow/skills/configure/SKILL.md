@@ -4,7 +4,7 @@ description: 'Shows every dev-workflow setting with its value and where it comes
 license: MIT
 compatibility: Needs Python 3.9+. Git is optional; without a repository only user-wide settings can be changed.
 metadata:
-  version: "0.3.2" # x-release-please-version
+  version: "0.4.0" # x-release-please-version
 ---
 
 # Configure
