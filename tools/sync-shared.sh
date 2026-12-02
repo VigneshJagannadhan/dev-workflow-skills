@@ -27,8 +27,9 @@ skills="$root/plugins/dev-workflow/skills"
 
 # script:skill,skill,...
 MAP="
-load_config.py:pr-review,commit,open-pr,investigate-bug
-save_config.py:commit,open-pr,investigate-bug
+load_config.py:pr-review,commit,open-pr,investigate-bug,configure
+save_config.py:commit,open-pr,investigate-bug,configure
+setup_status.py:investigate-bug,configure
 detect_host.py:pr-review,open-pr,investigate-bug
 scan_secrets.py:pr-review,commit,open-pr,investigate-bug
 validate_message.py:commit,open-pr,investigate-bug

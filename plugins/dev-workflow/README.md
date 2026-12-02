@@ -6,6 +6,7 @@ Agent-neutral skills that take a bug from report to pull request:
 - `pr-review`: reviews code, diffs, and pull/merge requests with prioritized findings, suggested changes, and a security pass. Read-only unless you confirm posting.
 - `commit`: scans staged changes for secrets and writes a Conventional Commits message, then commits after you confirm.
 - `open-pr`: runs pre-flight checks, pushes after confirmation, and opens a GitHub PR or GitLab MR with a clear description and ticket reference.
+- `configure`: shows every setting (branch format, reference branch, commit and push preferences, ticket rules) with where each value comes from, and changes or resets them for one project or all projects.
 
 Requires git and Python 3.9+. Optional: gh, glab, gitleaks, semgrep.
 

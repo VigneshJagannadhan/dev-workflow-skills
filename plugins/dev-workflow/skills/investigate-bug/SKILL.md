@@ -44,7 +44,7 @@ Copy this checklist and tick it off:
 
 ### 0. First-run setup
 
-Skip this step without git or Python. Run `python3 scripts/setup_status.py`. If `nextAction` is `continue`, go to step 1. If the user asks to change these settings later (e.g. "reconfigure", "change the branch format"), run it with `--all` and do this step again.
+Skip this step without git or Python. Run `python3 scripts/setup_status.py`. If `nextAction` is `continue`, go to step 1. If the user asks to change these settings later (e.g. "reconfigure", "change the branch format"), run it with `--all` and do this step again. For other settings, or to see them all, point the user to the `configure` skill.
 
 If `nextAction` is `ask-and-wait`, setup is a hard stop:
 
