@@ -4,7 +4,7 @@ description: Scans staged changes for secrets, writes a Conventional Commits mes
 license: MIT
 compatibility: Requires git and Python 3.9+ (standard library only).
 metadata:
-  version: "0.4.0" # x-release-please-version
+  version: "0.5.0" # x-release-please-version
 ---
 
 # Commit

@@ -4,7 +4,7 @@ description: 'Creates a new, well-structured app project after asking for its na
 license: MIT
 compatibility: Needs Python 3.9+ and the Flutter SDK. Installing packages needs network access. Git is optional and only used for the first commit.
 metadata:
-  version: "0.4.0" # x-release-please-version
+  version: "0.5.0" # x-release-please-version
 ---
 
 # Create project
