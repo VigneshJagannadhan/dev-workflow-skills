@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Before 1.0.0, the public API may change in any minor release.
 
+## [0.5.0](https://github.com/VigneshJagannadhan/dev-workflow-skills/compare/v0.4.0...v0.5.0) (2026-12-04)
+
+
+### Features
+
+* create new flutter projects with a clean structure ([#13](https://github.com/VigneshJagannadhan/dev-workflow-skills/issues/13)) ([b73624e](https://github.com/VigneshJagannadhan/dev-workflow-skills/commit/b73624e0ea5fccebf8c685c3c42d7efc1fe3f0aa))
+
 ## [0.4.0](https://github.com/VigneshJagannadhan/dev-workflow-skills/compare/v0.3.2...v0.4.0) (2026-12-02)
 
 
