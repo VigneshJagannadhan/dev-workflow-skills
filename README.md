@@ -4,10 +4,11 @@
 [![release](https://img.shields.io/github/v/release/VigneshJagannadhan/dev-workflow-skills)](https://github.com/VigneshJagannadhan/dev-workflow-skills/releases/latest)
 [![license](https://img.shields.io/github/license/VigneshJagannadhan/dev-workflow-skills)](LICENSE)
 
-Agent-neutral skills that take a bug from report to pull request: find the root cause, fix it, review it, commit it, and open the PR. The safety checks do not depend on the agent behaving well.
+Agent-neutral skills that start a project with a clean structure and take a bug from report to pull request: find the root cause, fix it, review it, commit it, and open the PR. The safety checks do not depend on the agent behaving well.
 
 | Skill | What it does | Say something like |
 |---|---|---|
+| `create-project` | Asks for the name, bundle id, platforms, features, state management, architecture, and libraries, shows one plan, then creates a Flutter project with that structure, core services, an optional example feature with tests, and an architecture guide; offers the first commit | "create new flutter project", "create an app" |
 | `investigate-bug` | Steps to reproduce, root cause with `file:line` evidence, a long-term fix (A) and a scoped fix (B) with a recommendation; applies the one you pick on a new branch, with a regression test | "fix this bug", "why does checkout fail", "Bug #123: cart empties after login" |
 | `pr-review` | Reviews code, diffs, or PRs/MRs; prioritized findings with suggested changes; security pass; optional gitleaks/semgrep | "review this PR", "review my changes" |
 | `commit` | Scans staged changes for secrets, writes a Conventional Commits message, commits after confirmation | "commit my changes" |
@@ -50,6 +51,7 @@ Each skill folder is self-contained (its scripts are copied in), so you can inst
 
 - `git` and Python 3.9+ (standard library only; nothing is installed)
 - Optional: `gh` (GitHub), `glab` (GitLab), `gitleaks`, `semgrep`
+- `create-project`: the Flutter SDK, and network access to install packages
 
 Missing optional tools are reported and skipped. Without git, `investigate-bug` still works from pasted code and reports, `pr-review` still reviews pasted code and diffs, and `commit`/`open-pr` can draft messages and PR text from what you paste.
 
@@ -117,6 +119,8 @@ If `.dev-workflow.json` is committed to a repository, its `confirmBeforePush`, `
 - never push to a protected branch or directly to the base branch
 - never push if the secret scan finds blocking issues in any commit being pushed (each commit is scanned, so a secret added and later removed still blocks)
 - never push to a remote you have not confirmed
+
+**Plan before files in `create-project`.** It only reads and asks until you confirm the plan, which lists every command it will run. It never overwrites files that were already in the folder, never creates Firebase config files, keys, or secrets, and never signs in to or creates cloud projects; those steps are listed for you. It runs `flutter analyze` and `flutter test` on the result and fixes problems instead of hiding them. It commits only if you agree, through the `commit` skill's secret scan, and never pushes.
 
 **Investigation before edits in `investigate-bug`.** It only reads until you pick a fix. It asks before running tests, builds, or the app, and never runs deploys, migrations, or package installs on its own. Before investigating, it switches to the reference branch and pulls with `--ff-only`; if that cannot fast-forward it stops instead of merging, rebasing, or resetting. After a fix it commits only as `commitAfterFix` allows, stages only the files it changed, runs the secret scan first, and never pushes, stashes, or discards your changes; opening the PR is left to `open-pr`.
 

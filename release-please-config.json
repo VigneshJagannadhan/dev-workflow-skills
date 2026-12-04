@@ -31,6 +31,10 @@
         {
           "type": "generic",
           "path": "plugins/dev-workflow/skills/configure/SKILL.md"
+        },
+        {
+          "type": "generic",
+          "path": "plugins/dev-workflow/skills/create-project/SKILL.md"
         }
       ]
     }
