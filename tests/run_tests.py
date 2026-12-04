@@ -24,6 +24,7 @@ OPEN_PR = os.path.join(SKILLS, "open-pr")
 REVIEW = os.path.join(SKILLS, "pr-review")
 INVESTIGATE = os.path.join(SKILLS, "investigate-bug")
 CONFIGURE = os.path.join(SKILLS, "configure")
+CREATE = os.path.join(SKILLS, "create-project")
 HOOK = os.path.join(COMMIT, "assets", "commit-msg")
 CASES = os.path.join(ROOT, "tests", "fixtures", "attribution-cases.txt")
 
@@ -733,6 +734,197 @@ class TestShowConfig(Base):
         code, data, _ = self.e.script(CONFIGURE, "setup_status.py", "--all", cwd=repo)
         self.assertEqual(code, 0)
         self.assertTrue(data["suggestions"]["branchFormat"])
+
+
+def flutter_fixture(env, name="shop_app", org="com.acme", groovy=False):
+    """The files flutter create writes that hold the bundle id (as of Flutter 3.44)."""
+    root = os.path.join(env.tmp, name)
+    camel = name.split("_")[0] + "".join(part.capitalize() for part in name.split("_")[1:])
+    android_id, apple_id = f"{org}.{name}", f"{org}.{camel}"
+    env.write(root, "pubspec.yaml", f"name: {name}\n")
+    if groovy:
+        env.write(root, "android/app/build.gradle",
+                  f'android {{\n    namespace "{android_id}"\n    defaultConfig {{\n'
+                  f'        applicationId "{android_id}"\n    }}\n}}\n')
+    else:
+        env.write(root, "android/app/build.gradle.kts",
+                  f'android {{\n    namespace = "{android_id}"\n    defaultConfig {{\n'
+                  f'        applicationId = "{android_id}"\n        minSdk = flutter.minSdkVersion\n    }}\n}}\n')
+    env.write(root, f"android/app/src/main/kotlin/{android_id.replace('.', '/')}/MainActivity.kt",
+              f"package {android_id}\n\nimport io.flutter.embedding.android.FlutterActivity\n\n"
+              "class MainActivity : FlutterActivity()\n")
+    lines = "".join(f"\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {apple_id}{suffix};\n"
+                    for suffix in ("", ".RunnerTests", ".RunnerTests", ".RunnerTests", "", ""))
+    env.write(root, "ios/Runner.xcodeproj/project.pbxproj", "// !$*UTF8*$!\n{\n" + lines + "}\n")
+    env.write(root, "macos/Runner/Configs/AppInfo.xcconfig",
+              f"PRODUCT_NAME = {name}\n\nPRODUCT_BUNDLE_IDENTIFIER = {apple_id}\n\n"
+              f"PRODUCT_COPYRIGHT = Copyright 2026 {org}. All rights reserved.\n")
+    tests_lines = "".join(f"\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {apple_id}.RunnerTests;\n" for _ in range(3))
+    env.write(root, "macos/Runner.xcodeproj/project.pbxproj", "{\n" + tests_lines + "}\n")
+    env.write(root, "linux/CMakeLists.txt",
+              f'set(BINARY_NAME "{name}")\nset(APPLICATION_ID "{android_id}")\n')
+    return root
+
+
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+class TestValidateNames(Base):
+    def names(self, *args):
+        return self.e.script(CREATE, "validate_names.py", *args)
+
+    def test_suggests_a_valid_name(self):
+        for text, expected in (("Shop App", "shop_app"), ("myCoolApp", "my_cool_app"),
+                               ("2048 game", "app_2048_game"), ("class", "class_app"), ("!!!", "my_app")):
+            code, data, _ = self.names("--suggest-from", text)
+            self.assertEqual((code, data["name"]["value"]), (0, expected), text)
+
+    def test_invalid_names(self):
+        for name in ("Shop", "shop-app", "1shop", "class", "flutter"):
+            code, data, _ = self.names("--name", name)
+            self.assertEqual(code, 1, name)
+            self.assertFalse(data["name"]["valid"])
+            self.assertTrue(data["name"]["suggestion"])
+
+    def test_bundle_id_rules(self):
+        for bad in ("shopapp", "com.acme.shop_app", "com.acme.shop-app", "com.acme.1shop",
+                    "com..shop", "com.acme.package", "com.acme.in"):
+            code, data, _ = self.names("--bundle-id", bad)
+            self.assertEqual(code, 1, bad)
+            self.assertTrue(data["bundleId"]["errors"], bad)
+        code, data, _ = self.names("--bundle-id", "com.example.shopapp")
+        self.assertEqual(code, 0)
+        self.assertTrue(any("com.example" in w for w in data["bundleId"]["warnings"]))
+
+    def test_flutter_defaults_and_edit_needed(self):
+        code, data, _ = self.names("--name", "shop_app", "--bundle-id", "com.acme.shopapp")
+        self.assertEqual(code, 0)
+        self.assertEqual(data["flutterDefaults"],
+                         {"org": "com.acme", "android": "com.acme.shop_app", "apple": "com.acme.shopApp"})
+        self.assertTrue(data["needsBundleIdEdit"])
+        data = self.names("--name", "shopapp", "--bundle-id", "com.acme.shopapp")[1]
+        self.assertFalse(data["needsBundleIdEdit"], "an id flutter create already produces needs no edit")
+        # Expected values come from running flutter create 3.44 with each name.
+        for name, apple in (("my__app", "myApp"), ("ab_c", "abc"), ("shop_app_2", "shopApp2"), ("a_1b", "a1b"),
+                            ("x___y", "xy"), ("my_app_", "myApp"), ("ab_cd", "abCd")):
+            data = self.names("--name", name, "--org", "com.acme")[1]
+            self.assertEqual(data["flutterDefaults"]["apple"], "com.acme." + apple, name)
+            self.assertNotIn("needsBundleIdEdit", data)
+
+    def test_usage_error(self):
+        self.assertEqual(self.names()[0], 2)
+
+
+class TestSetBundleId(Base):
+    def apply(self, root, *args):
+        return self.e.script(CREATE, "set_bundle_id.py", "--project-dir", root, *args)
+
+    def test_dry_run_writes_nothing(self):
+        root = flutter_fixture(self.e)
+        before = read(os.path.join(root, "ios/Runner.xcodeproj/project.pbxproj"))
+        code, data, _ = self.apply(root, "--bundle-id", "com.acme.shopapp", "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertTrue(data["dryRun"])
+        files = {c["file"] for c in data["changes"]}
+        self.assertEqual(files, {"android/app/build.gradle.kts", "android/app/src/main/kotlin/com/acme/shop_app/MainActivity.kt",
+                                 "ios/Runner.xcodeproj/project.pbxproj", "macos/Runner/Configs/AppInfo.xcconfig",
+                                 "macos/Runner.xcodeproj/project.pbxproj", "linux/CMakeLists.txt"})
+        self.assertEqual(read(os.path.join(root, "ios/Runner.xcodeproj/project.pbxproj")), before)
+        self.assertTrue(os.path.isfile(os.path.join(root, "android/app/src/main/kotlin/com/acme/shop_app/MainActivity.kt")))
+
+    def test_sets_every_platform_and_is_idempotent(self):
+        root = flutter_fixture(self.e)
+        code, data, _ = self.apply(root, "--bundle-id", "com.acme.shopapp")
+        self.assertEqual(code, 0)
+        gradle = read(os.path.join(root, "android/app/build.gradle.kts"))
+        self.assertIn('namespace = "com.acme.shopapp"', gradle)
+        self.assertIn('applicationId = "com.acme.shopapp"', gradle)
+        self.assertIn("minSdk = flutter.minSdkVersion", gradle, "other lines must not change")
+        kotlin = os.path.join(root, "android/app/src/main/kotlin")
+        activity = os.path.join(kotlin, "com/acme/shopapp/MainActivity.kt")
+        self.assertTrue(read(activity).startswith("package com.acme.shopapp\n"))
+        self.assertFalse(os.path.exists(os.path.join(kotlin, "com/acme/shop_app")), "empty old folder removed")
+        ios = read(os.path.join(root, "ios/Runner.xcodeproj/project.pbxproj"))
+        self.assertEqual(ios.count("PRODUCT_BUNDLE_IDENTIFIER = com.acme.shopapp;"), 3)
+        self.assertEqual(ios.count("PRODUCT_BUNDLE_IDENTIFIER = com.acme.shopapp.RunnerTests;"), 3)
+        self.assertNotIn("shopApp", ios)
+        macos = read(os.path.join(root, "macos/Runner/Configs/AppInfo.xcconfig"))
+        self.assertIn("PRODUCT_BUNDLE_IDENTIFIER = com.acme.shopapp\n", macos)
+        self.assertIn("Copyright 2026 com.acme.", macos, "copyright line is not an id")
+        self.assertIn("com.acme.shopapp.RunnerTests;", read(os.path.join(root, "macos/Runner.xcodeproj/project.pbxproj")))
+        self.assertIn('set(APPLICATION_ID "com.acme.shopapp")', read(os.path.join(root, "linux/CMakeLists.txt")))
+        code, data, _ = self.apply(root, "--bundle-id", "com.acme.shopapp")
+        self.assertEqual((code, data["changes"]), (0, []))
+
+    def test_groovy_and_missing_platforms(self):
+        root = flutter_fixture(self.e, groovy=True)
+        shutil.rmtree(os.path.join(root, "macos"))
+        shutil.rmtree(os.path.join(root, "linux"))
+        code, data, _ = self.apply(root, "--bundle-id", "com.acme.store")
+        self.assertEqual(code, 0)
+        self.assertEqual(set(data["skipped"]), {"macos", "linux"})
+        gradle = read(os.path.join(root, "android/app/build.gradle"))
+        self.assertIn('namespace "com.acme.store"', gradle)
+        self.assertIn('applicationId "com.acme.store"', gradle)
+
+    def test_several_ids_stop_before_any_write(self):
+        root = flutter_fixture(self.e)
+        pbx = os.path.join(root, "ios/Runner.xcodeproj/project.pbxproj")
+        with open(pbx, "a") as fh:
+            fh.write("\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.acme.shopApp.dev;\n")
+        gradle_before = read(os.path.join(root, "android/app/build.gradle.kts"))
+        code, data, _ = self.apply(root, "--bundle-id", "com.acme.shopapp")
+        self.assertEqual(code, 1)
+        self.assertIn("several bundle ids", data["error"])
+        self.assertEqual(read(os.path.join(root, "android/app/build.gradle.kts")), gradle_before,
+                         "android must not change when a later platform fails")
+        self.assertTrue(os.path.isfile(os.path.join(root, "android/app/src/main/kotlin/com/acme/shop_app/MainActivity.kt")))
+
+    def test_invalid_id_and_not_a_project(self):
+        root = flutter_fixture(self.e)
+        self.assertEqual(self.apply(root, "--bundle-id", "com.acme.shop_app")[0], 1)
+        self.assertEqual(self.apply(self.e.tmp, "--bundle-id", "com.acme.shopapp")[0], 2)
+
+
+class TestCheckEnv(Base):
+    def check(self, folder, *args):
+        return self.e.script(CREATE, "check_env.py", "--dir", folder, *args)
+
+    def test_folder_states(self):
+        folder = os.path.join(self.e.tmp, "My Shop")
+        os.makedirs(os.path.join(folder, ".claude"))
+        self.e.write(folder, "README.md", "notes\n")
+        code, data, _ = self.check(folder, "--skip-flutter")
+        self.assertEqual((code, data["nextAction"]), (0, "continue"))
+        self.assertTrue(data["folder"]["isEmpty"])
+        self.assertEqual(data["folder"]["suggestedName"], "my_shop")
+        self.assertEqual(set(data["folder"]["ignored"]), {".claude", "README.md"})
+        self.assertFalse(data["git"]["inRepository"])
+
+        self.e.write(folder, "notes.txt", "x\n")
+        code, data, _ = self.check(folder, "--skip-flutter")
+        self.assertEqual((code, data["nextAction"], data["folder"]["entries"]), (0, "ask-non-empty", ["notes.txt"]))
+
+        self.e.write(folder, "pubspec.yaml", "name: x\n")
+        code, data, _ = self.check(folder, "--skip-flutter")
+        self.assertEqual((code, data["nextAction"]), (1, "stop-existing-project"))
+
+    def test_missing_flutter(self):
+        folder = os.path.join(self.e.tmp, "empty")
+        os.makedirs(folder)
+        env_path = self.e.env["PATH"]
+        self.e.env["PATH"] = "/usr/bin:/bin"
+        try:
+            code, data, _ = self.check(folder)
+        finally:
+            self.e.env["PATH"] = env_path
+        self.assertEqual((code, data["nextAction"]), (1, "stop-no-flutter"))
+        self.assertFalse(data["flutter"]["available"])
+
+    def test_not_a_folder(self):
+        self.assertEqual(self.check(os.path.join(self.e.tmp, "missing"))[0], 2)
 
 
 class TestScanners(Base):
